@@ -1,0 +1,7 @@
+# Store tracking settings
+
+The existing integration settings key is workspace plus provider. Each workspace can operate multiple stores, and the provider enum also identifies inbound webhook providers. Store tracking settings therefore use a separate store-scoped configuration row. An enabled database row takes precedence over the existing environment destination. A disabled row suppresses that destination. Deleting a database row could restore fallback, so the settings page disables in place.
+
+An active workspace admin chooses the store. The server validates ownership again on save. Dataset, Graph version, purchase trigger, lifecycle and enablement are visible settings. Access tokens and Test Events codes are write-only inputs. The server encrypts them together with AES-256-GCM using associated data covering workspace, store, dataset, provider and key version. The audit trigger masks the secret field. Concurrent edits use the row timestamp. Dataset changes need an appropriate token.
+
+Provision `TRACKING_ENCRYPTION_ACTIVE_VERSION` and a 32-byte hexadecimal `TRACKING_ENCRYPTION_KEY_<VERSION>` in backend secrets. Introduce the new key alongside the old one, switch the active version, save each enabled configuration and confirm the new version before retiring old keys. Retain old keys for disabled configurations and encrypted backups until those are rotated or retired. An unavailable key fails closed. Changing the dataset skips events pinned to its predecessor. Saving configuration makes no external request.

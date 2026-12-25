@@ -17,7 +17,7 @@ export async function CollectionsTab() {
   const [{ data: delivered }, { data: collections }] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, order_seq, sale_price, quantity, customer_name")
+      .select("id, order_seq, sale_price, exact_merchandise, quantity, customer_name")
       .eq("delivery_status", "delivered")
       .order("created_at", { ascending: false }),
     supabase
@@ -41,7 +41,7 @@ export async function CollectionsTab() {
         ) : (
           <div className="space-y-2">
             {uncollected.map((o) => {
-              const total = (o.sale_price ?? 0) * o.quantity;
+              const total = orderMerchandise(o);
               return (
                 <form
                   key={o.id}
@@ -141,3 +141,4 @@ export async function CollectionsTab() {
     </div>
   );
 }
+import { orderMerchandise } from "@/lib/pricing-order";

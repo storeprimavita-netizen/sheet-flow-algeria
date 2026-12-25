@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { OrderForm } from "@/components/store/order-form";
+import { orderFormStrings } from "@/components/store/order-form-strings";
+import { WILAYAS } from "@/lib/store/wilayas";
 import { ProductView } from "@/components/store/product-view";
+import { StoreTracking } from "@/components/store/store-tracking";
 import { st } from "@/components/store/t";
 import { getPublicProductPage, type PublicProductPage } from "@/lib/store/data";
 
@@ -50,7 +54,11 @@ export default async function StoreProductPage({ params }: Props) {
 
   return (
     <>
-      <ProductView dto={dto} />
+      <ProductView dto={dto} orderSlot={<OrderForm action="/api/store/order" checkout={{store,page:slug}}
+        strings={orderFormStrings()} variants={dto.variants} basePrice={dto.product.price}
+        offers={dto.offers} bump={null} fields={dto.form.fields.filter(f=>f.enabled)}
+        deliveryMethods={dto.form.deliveryMethods} wilayas={WILAYAS} pricingMode={dto.product.pricingMode} />} />
+      {dto.store.browseTracking && <StoreTracking key={store + "/" + slug} store={store} page={slug} />}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(dto) }} />
     </>
   );

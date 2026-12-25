@@ -57,7 +57,7 @@ const mappedOrderSchema = z.object({
 // includes zrexpress, a push-out integration with its own webhook handler
 // in zrexpress-webhook.ts, never an order source).
 export type ProviderConfig = {
-  provider: Exclude<Enums<"order_source">, "manual">;
+  provider: "shopify" | "lightfunnels";
   signatureHeader: string;
   encoding: "hex" | "base64";
   map: (payload: unknown) => MappedOrder;

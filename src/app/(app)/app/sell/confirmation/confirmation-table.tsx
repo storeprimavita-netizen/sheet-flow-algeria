@@ -1,5 +1,6 @@
 "use client";
 
+import { orderMerchandise } from "@/lib/pricing-order";
 import { useTranslations } from "next-intl";
 
 import { Chip } from "@/components/ui/chip";
@@ -24,6 +25,7 @@ export type ConfRow = {
   product_name: string | null;
   quantity: number;
   sale_price: number | null;
+  exact_merchandise?: number | null;
   confirmation_status: string;
   confirmation_comment: string | null;
   confirmation_attempts: number;
@@ -73,7 +75,7 @@ export function ConfirmationTable({ rows, scoreScope }: { rows: ConfRow[]; score
     },
     { id: "product", header: t("fields.product"), cell: (r) => <span className="truncate">{r.product_name ?? "—"}</span> },
     { id: "quantity", header: t("fields.quantity"), numeric: true, cell: (r) => <span className="num">{r.quantity}</span> },
-    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency((r.sale_price ?? 0) * r.quantity) },
+    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency(orderMerchandise(r)) },
     {
       id: "risk",
       header: t("fields.risk"),

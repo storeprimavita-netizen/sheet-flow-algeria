@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Aref_Ruqaa, El_Messiri, Marcellus, Tajawal } from "next/font/google";
 
 import { StoreIntlProvider } from "@/components/store/intl-provider";
+import { CheckoutRecovery } from "@/components/store/checkout-recovery";
 import "@/components/store/store.css";
 
 // Own root layout: fixed Arabic/RTL, no cookies, no app theme class, no Toaster, no app fonts.
@@ -23,7 +24,7 @@ export default function StoreRootLayout({ children }: Readonly<{ children: React
   return (
     <html lang="ar" dir="rtl" className={`${tajawal.variable} ${elMessiri.variable} ${marcellus.variable} ${arefRuqaa.variable}`}>
       <body className="store-root">
-        <StoreIntlProvider>{children}</StoreIntlProvider>
+        <StoreIntlProvider><CheckoutRecovery />{children}</StoreIntlProvider>
       </body>
     </html>
   );

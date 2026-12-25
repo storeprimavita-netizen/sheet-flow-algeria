@@ -17,6 +17,9 @@ describe("integerInput", () => {
   it("never joins digits across a decimal point", () => {
     expect(integerInput("2500.00")).toBe("2500");
     expect(integerInput("2500.5")).toBe("2500");
+    expect(integerInput("2500,00")).toBe("2500");
+    expect(integerInput("2\u00a0500,50")).toBe("2500");
+    expect(integerInput("12,345,678.90")).toBe("12345678");
     expect(integerInput("25a00")).toBe("2500");
   });
 });

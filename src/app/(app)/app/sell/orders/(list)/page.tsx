@@ -1,3 +1,4 @@
+import { orderMerchandise } from "@/lib/pricing-order";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -101,7 +102,7 @@ export default async function AllOrdersPage({
   let query = supabase
     .from("orders")
     .select(
-      "id, order_seq, order_number, quantity, sale_price, delivery_fee, confirmation_status, delivery_status, confirmation_attempts, source, placed_at, commune, address, product_id, wilaya_code, customer_id, customer_name, customer_phone, is_duplicate_suspect, duplicate_of, swapped_to_order_id, assigned_confirmation_agent, assigned_delivery_agent, product:products(name, images), wilaya:wilayas(name)",
+      "id, order_seq, order_number, quantity, sale_price, exact_merchandise, delivery_fee, confirmation_status, delivery_status, confirmation_attempts, source, placed_at, commune, address, product_id, wilaya_code, customer_id, customer_name, customer_phone, is_duplicate_suspect, duplicate_of, swapped_to_order_id, assigned_confirmation_agent, assigned_delivery_agent, product:products(name, images), wilaya:wilayas(name)",
       { count: "exact" },
     );
 
@@ -199,7 +200,7 @@ export default async function AllOrdersPage({
     product_name: o.product?.name ?? null,
     product_image: o.product?.images?.[0] ?? null,
     quantity: o.quantity,
-    sale_price: o.sale_price,
+    sale_price: o.sale_price, exact_merchandise: o.exact_merchandise,
     delivery_fee: o.delivery_fee,
     wilaya_name: o.wilaya?.name ?? null,
     source: o.source,
@@ -236,7 +237,7 @@ export default async function AllOrdersPage({
         productId: order.product_id, productName: row.product_name, wilayaCode: order.wilaya_code, wilayaName: row.wilaya_name,
         status: row.confirmation_status, deliveryStatus: row.confirmation_status === "confirmed" ? row.delivery_status : undefined,
         locked: row.delivery_status === "swap", swappedTo: row.swapped_to, duplicate: row.is_duplicate_suspect,
-        attempts: order.confirmation_attempts ?? 0, total: isAdmin ? (row.sale_price ?? 0) * row.quantity : undefined,
+        attempts: order.confirmation_attempts ?? 0, total: isAdmin ? orderMerchandise(row) : undefined,
         age: formatRelativeTime(row.placed_at, locale), score: risk == null ? undefined : { value: risk },
       });
     }

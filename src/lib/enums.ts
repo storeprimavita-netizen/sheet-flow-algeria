@@ -66,7 +66,7 @@ export const EXPENSE_CATEGORIES = [
   "other",
 ] as const;
 
-export const ORDER_SOURCES = ["shopify", "lightfunnels", "manual"] as const;
+export const ORDER_SOURCES = ["shopify", "lightfunnels", "manual", "store"] as const;
 
 export const DELIVERY_TYPES = ["home", "stopdesk"] as const;
 

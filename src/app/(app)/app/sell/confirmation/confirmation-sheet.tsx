@@ -1,5 +1,6 @@
 "use client";
 
+import { orderMerchandise } from "@/lib/pricing-order";
 import * as React from "react";
 import { useStatusLabel } from "@/components/status-labels-provider";
 import Link from "next/link";
@@ -168,7 +169,7 @@ export function ConfirmationSheet({ order, orderedKeys }: { order: ConfRow; orde
         <div className="font-medium">{order.product_name ?? "—"}</div>
         <div className="text-muted-foreground">
           {t("fields.quantity")} <span className="num">{order.quantity}</span> ·{" "}
-          <span className="num">{formatCurrency((order.sale_price ?? 0) * order.quantity)}</span>
+          <span className="num">{formatCurrency(orderMerchandise(order))}</span>
         </div>
       </div>
 

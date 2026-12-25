@@ -1,3 +1,4 @@
+import { orderMerchandise } from "@/lib/pricing-order";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ export default async function ConfirmationQueuePage({
   let query = supabase
     .from("orders")
     .select(
-      "id, order_seq, customer_id, customer_name, customer_phone, quantity, sale_price, confirmation_status, confirmation_comment, confirmation_attempts, commune, placed_at, is_duplicate_suspect, duplicate_of, delivery_status, product_id, wilaya_code, product:products(name), wilaya:wilayas(name), zr:zr_shipments(order_id)",
+      "id, order_seq, customer_id, customer_name, customer_phone, quantity, sale_price, exact_merchandise, confirmation_status, confirmation_comment, confirmation_attempts, commune, placed_at, is_duplicate_suspect, duplicate_of, delivery_status, product_id, wilaya_code, product:products(name), wilaya:wilayas(name), zr:zr_shipments(order_id)",
     );
   const viewsResult = await listViews("confirmation");
   const { active, invalid } = resolveView(viewsResult.views, sp.view);
@@ -103,7 +104,7 @@ export default async function ConfirmationQueuePage({
       customer_phone: o.customer_phone,
       product_name: o.product?.name ?? null,
       quantity: o.quantity,
-      sale_price: o.sale_price,
+      sale_price: o.sale_price, exact_merchandise: o.exact_merchandise,
       confirmation_status: o.confirmation_status,
       confirmation_comment: o.confirmation_comment,
       confirmation_attempts: o.confirmation_attempts ?? 0,
@@ -130,7 +131,7 @@ export default async function ConfirmationQueuePage({
         wilayaCode: order.wilaya_code, wilayaName: order.wilaya?.name ?? null,
         status: row.confirmation_status, locked: row.locked || order.delivery_status === "swap",
         duplicate: row.is_duplicate_suspect, attempts: row.confirmation_attempts,
-        total: (row.sale_price ?? 0) * row.quantity, age: formatRelativeTime(row.placed_at, locale),
+        total: orderMerchandise(row), age: formatRelativeTime(row.placed_at, locale),
         customerRisk: row.risk,
       });
     }

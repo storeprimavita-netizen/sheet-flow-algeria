@@ -1,5 +1,6 @@
 "use client";
 
+import { orderMerchandise } from "@/lib/pricing-order";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -17,6 +18,7 @@ export type ProductOrderRow = {
   customer_name: string | null;
   quantity: number;
   sale_price: number | null;
+  exact_merchandise?: number | null;
   confirmation_status: string;
   delivery_status: string;
 };
@@ -38,7 +40,7 @@ export function ProductOrdersTable({ rows }: { rows: ProductOrderRow[] }) {
     { id: "placed_at", header: t("fields.placed_at"), cell: (r) => formatDate(r.placed_at) },
     { id: "customer", header: t("fields.customer"), cell: (r) => r.customer_name ?? "—" },
     { id: "quantity", header: t("fields.quantity"), numeric: true, cell: (r) => <span className="num">{r.quantity}</span> },
-    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency((r.sale_price ?? 0) * r.quantity) },
+    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency(orderMerchandise(r)) },
     {
       id: "status",
       header: t("fields.status"),

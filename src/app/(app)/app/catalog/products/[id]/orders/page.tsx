@@ -19,7 +19,7 @@ export default async function ProductOrdersPage({
     supabase.from("products").select("id").eq("id", id).maybeSingle(),
     supabase
       .from("orders")
-      .select("id, order_seq, placed_at, customer_name, quantity, sale_price, confirmation_status, delivery_status")
+      .select("id, order_seq, placed_at, customer_name, quantity, sale_price, exact_merchandise, confirmation_status, delivery_status")
       .eq("product_id", id)
       .order("placed_at", { ascending: false })
       .limit(200),
@@ -32,7 +32,7 @@ export default async function ProductOrdersPage({
     placed_at: o.placed_at,
     customer_name: o.customer_name,
     quantity: o.quantity,
-    sale_price: o.sale_price,
+    sale_price: o.sale_price, exact_merchandise: o.exact_merchandise,
     confirmation_status: o.confirmation_status,
     delivery_status: o.delivery_status,
   }));

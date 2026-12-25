@@ -82,10 +82,14 @@ export async function saveStoreSettings(raw: unknown): Promise<StoreResult> {
   return { ok: true, id };
 }
 
-const createPageSchema = z.object({ store_id: uuid, product_id: uuid, title: name, slug: slugSchema });
+const createPageSchema = z.discriminatedUnion("kind",[
+  z.object({kind:z.literal("product"),store_id:uuid,product_id:uuid,title:name,slug:slugSchema}),
+  z.object({kind:z.literal("content"),store_id:uuid,product_id:z.null(),title:name,slug:slugSchema}),
+]);
 export async function createPage(formData: FormData): Promise<StoreResult> {
   const { workspaceId } = await requireAdminProfile();
   const input = createPageSchema.safeParse({
+    kind: formData.get("kind") ?? "product",
     store_id: formData.get("store_id"),
     product_id: formData.get("product_id"),
     title: formData.get("title"),
@@ -95,7 +99,7 @@ export async function createPage(formData: FormData): Promise<StoreResult> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("store_pages")
-    .insert({ workspace_id: workspaceId, kind: "product", ...input.data })
+    .insert({ workspace_id: workspaceId, ...input.data })
     .select("id")
     .single();
   if (error) return dbFail(error);
@@ -151,12 +155,19 @@ async function setPublished(pageId: string, publish: boolean): Promise<StoreResu
   if (!id.success) return fail("invalid");
   const supabase = await createClient();
   let productId: string | null = null;
+  let contentRevision: string | undefined;
   if (publish) {
     // the UI disables Publish, but a direct call must not publish a page that would answer 404
-    const { data: pg, error: pgError } = await supabase.from("store_pages").select("product_id").eq("id", id.data).eq("workspace_id", workspaceId).maybeSingle();
+    const { data: pg, error: pgError } = await supabase.from("store_pages").select("product_id,kind,blocks,updated_at").eq("id", id.data).eq("workspace_id", workspaceId).maybeSingle();
     if (pgError) throw new Error(`setPublished: ${pgError.message}`);
-    if (!pg?.product_id || !(await isProductPublishable(supabase, workspaceId, pg.product_id))) return fail("needs_product");
-    productId = pg.product_id;
+    if (pg?.kind==="content") {
+      const blocks=blocksSchema.safeParse(pg.blocks);
+      if(!blocks.success || !blocks.data.some(b=>["heading","text","image","list"].includes(b.type))) return fail("invalid");
+      contentRevision=pg.updated_at;
+    } else {
+      if (!pg?.product_id || !(await isProductPublishable(supabase, workspaceId, pg.product_id))) return fail("needs_product");
+      productId=pg.product_id;
+    }
   }
   let update = supabase
     .from("store_pages")
@@ -165,6 +176,7 @@ async function setPublished(pageId: string, publish: boolean): Promise<StoreResu
     .eq("workspace_id", workspaceId);
   // publish only the product that was just checked: an unlink in between must not slip through
   if (productId) update = update.eq("product_id", productId);
+  if (contentRevision) update=update.eq("updated_at",contentRevision);
   const { data, error } = await update.select("id");
   if (error) return dbFail(error);
   if (!data?.length) return fail(publish ? "needs_product" : "failed");

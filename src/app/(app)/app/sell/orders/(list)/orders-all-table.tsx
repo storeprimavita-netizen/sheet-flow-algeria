@@ -1,5 +1,6 @@
 "use client";
 
+import { orderMerchandise } from "@/lib/pricing-order";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,6 +45,7 @@ export type AllRow = {
   product_image: string | null;
   quantity: number;
   sale_price: number | null;
+  exact_merchandise?: number | null;
   delivery_fee: number | null;
   wilaya_name: string | null;
   source: string;
@@ -62,6 +64,7 @@ export type AllRow = {
 const SOURCE_TOKEN: Record<string, StatusToken> = {
   shopify: "info",
   lightfunnels: "violet",
+  store: "info",
   manual: "neutral",
 };
 
@@ -107,7 +110,7 @@ export function OrdersAllTable({
         { key: "phone", label: t("fields.phone"), value: (r: AllRow) => r.customer_phone ?? "" },
         { key: "product", label: t("fields.product"), value: (r: AllRow) => r.product_name ?? "" },
         { key: "qty", label: t("fields.quantity"), value: (r: AllRow) => r.quantity },
-        { key: "total", label: t("fields.total_amount"), value: (r: AllRow) => (r.sale_price ?? 0) * r.quantity },
+        { key: "total", label: t("fields.total_amount"), value: (r: AllRow) => orderMerchandise(r) },
         { key: "fee", label: t("fields.delivery_fee"), value: (r: AllRow) => r.delivery_fee ?? 0 },
         { key: "wilaya", label: t("fields.wilaya"), value: (r: AllRow) => r.wilaya_name ?? "" },
         { key: "source", label: t("fields.source"), value: (r: AllRow) => r.source },
@@ -188,7 +191,7 @@ export function OrdersAllTable({
       ),
     },
     { id: "quantity", header: t("fields.quantity"), numeric: true, cell: (r) => <span className="num">{r.quantity}</span> },
-    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency((r.sale_price ?? 0) * r.quantity) },
+    { id: "total", header: t("fields.total_amount"), numeric: true, cell: (r) => formatCurrency(orderMerchandise(r)) },
     { id: "delivery_fee", header: t("fields.delivery_fee"), numeric: true, defaultHidden: true, cell: (r) => formatCurrency(r.delivery_fee ?? 0) },
     { id: "wilaya", header: t("fields.wilaya"), cell: (r) => r.wilaya_name ?? "—" },
     {
@@ -371,7 +374,7 @@ export function OrdersAllTable({
 
             {showMoney ? (
               <div className="grid grid-cols-2 gap-3">
-                <Money label={t("fields.total_amount")} value={(r.sale_price ?? 0) * r.quantity} />
+                <Money label={t("fields.total_amount")} value={orderMerchandise(r)} />
                 <Money label={t("fields.delivery_fee")} value={r.delivery_fee ?? 0} />
               </div>
             ) : null}

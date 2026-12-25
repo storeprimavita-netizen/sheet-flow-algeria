@@ -1,4 +1,27 @@
 {
+  "teamNotifications": {
+    "taskAssigned": "Task assigned",
+    "taskChanged": "Task updated",
+    "taskComment": "New task comment",
+    "taskDue": "Task due today",
+    "taskOverdue": "Task overdue",
+    "meetingScheduled": "Meeting scheduled",
+    "meetingDay": "Meeting tomorrow",
+    "meetingHour": "Meeting in one hour",
+    "objectivesMissing": "Meeting objectives missing",
+    "orderAssigned": "Order assigned",
+    "callbackDue": "Callback due",
+    "ordersWaiting": "Orders waiting",
+    "stuckOrders": "Orders awaiting action",
+    "lowStock": "Low stock",
+    "stopShipping": "Shipping paused",
+    "syncFailed": "Carrier synchronization failed",
+    "lowBalance": "Low account balance",
+    "payout": "Courier payout recorded",
+    "dailySummary": "Daily order summary",
+    "newOrder": "New order",
+    "test": "Test notification"
+  },
   "tagline": "Cash on Delivery",
   "nav": {
     "orders": "Orders",
@@ -45,7 +68,8 @@
     "hubEmpty": "Nothing here for your role.",
     "myDay": "My day",
     "more": "More",
-    "bottomBar": "Mobile navigation"
+    "bottomBar": "Mobile navigation",
+    "storeTracking": "Tracking"
   },
   "navOld": {
     "dashboard": "Dashboard",
@@ -169,6 +193,7 @@
     "order_source": {
       "shopify": "Shopify",
       "lightfunnels": "Lightfunnels",
+      "store": "Online store",
       "manual": "Manual",
       "zrexpress": "ZR Express"
     },
@@ -241,6 +266,14 @@
     "review_status": {
       "approved": "Approved",
       "hidden": "Hidden"
+    },
+    "tracking_status": {
+      "pending": "Pending",
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed",
+      "expired": "Expired",
+      "skipped": "Skipped"
     }
   },
   "fields": {
@@ -465,6 +498,14 @@
     "assignSize": "Assign size",
     "changeSize": "Change size",
     "sizeInactive": "{label} (inactive)",
+    "basketTitle": "Edit order items",
+    "basketPiece": "Piece {n}",
+    "basketAdd": "Add a piece",
+    "basketRemove": "Remove",
+    "basketQuote": "Quote change",
+    "basketConfirm": "Save buyer-approved change",
+    "basketChangeAmounts": "Previous merchandise total: {before}. New merchandise total: {after}. Confirm the change with the buyer before saving.",
+    "basketQuoteUnavailable": "The basket changed or the selection is unavailable. Request a new quote.",
     "sizeSaved": "Size updated",
     "sizeOldHint": "Typed before sizes existed",
     "chooseSize": "Choose a size",
@@ -672,24 +713,24 @@
   },
   "settings": {
     "sizeSets": {
-          "title": "Size sets",
-          "hint": "Reusable lists of size names. In a product's options, \"Use size set\" adds the names that are missing and keeps the rest.",
-          "add": "Add size set",
-          "empty": "No size sets yet. Create one such as S, M, L, XL to reuse on every product.",
-          "name": "Set name",
-          "items": "Sizes",
-          "itemsHint": "Separate with commas or new lines. 1 to 40 names, up to 60 characters each.",
-          "save": "Save",
-          "saving": "Saving…",
-          "cancel": "Cancel",
-          "edit": "Edit {name}",
-          "delete": "Delete {name}",
-          "invalid": "Give the set a name and 1 to 40 sizes of up to 60 characters.",
-          "duplicate": "A size set with this name already exists.",
-          "failed": "Could not save. Try again.",
-          "loadFailed": "Could not load size sets. Try again.",
-          "deleteConfirm": "Delete size set {name}?",
-          "retry": "Retry"
+      "title": "Size sets",
+      "hint": "Reusable lists of size names. In a product's options, \"Use size set\" adds the names that are missing and keeps the rest.",
+      "add": "Add size set",
+      "empty": "No size sets yet. Create one such as S, M, L, XL to reuse on every product.",
+      "name": "Set name",
+      "items": "Sizes",
+      "itemsHint": "Separate with commas or new lines. 1 to 40 names, up to 60 characters each.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "edit": "Edit {name}",
+      "delete": "Delete {name}",
+      "invalid": "Give the set a name and 1 to 40 sizes of up to 60 characters.",
+      "duplicate": "A size set with this name already exists.",
+      "failed": "Could not save. Try again.",
+      "loadFailed": "Could not load size sets. Try again.",
+      "deleteConfirm": "Delete size set {name}?",
+      "retry": "Retry"
     },
     "title": "Settings",
     "subtitle": "Workspace, integrations, fees & thresholds",
@@ -1448,7 +1489,9 @@
       "status_label_overrides": "Status labels",
       "stores": "Stores",
       "wilaya_fees": "Wilaya fees",
-      "zr_shipments": "ZR shipments"
+      "zr_shipments": "ZR shipments",
+      "shipments": "Shipments",
+      "dispatch_monitor_settings": "Dispatch monitoring settings"
     }
   },
   "variants": {
@@ -1538,7 +1581,18 @@
     "addAndSave": "Add and save"
   },
   "store": {
+    "recoveryPending": "We could not confirm the result of your previous order request. Check again before ordering.",
+    "recoveryCheck": "Check previous order",
+    "browseConsent": "Allow this store to share my product views, checkout activity, order status and value, hashed phone number, IP address and browser information with Meta to match conversions and measure ads. Optional.",
     "skip": "Skip to content",
+    "collectionSearch": "Search the collection",
+    "collectionClear": "Show all products",
+    "collectionNoMatches": "No products match your search.",
+    "collectionTitle": "Collection",
+    "collectionEmpty": "There are no published products on this page.",
+    "collectionPrevious": "Previous page",
+    "collectionNext": "Next page",
+    "storeInformation": "Store information",
     "homeLabel": "Home page",
     "breadcrumbHome": "Home",
     "whatsappAria": "Contact us on WhatsApp",
@@ -1588,6 +1642,27 @@
     },
     "loading": "Loading",
     "admin": {
+      "domains": {
+        "purpose":"Connect your own hostname after DNS ownership and TLS are verified.",
+        "title": "Store domains",
+        "hostname": "Domain name",
+        "request": "Request domain",
+        "challenge": "Add a DNS TXT record with this name and value.",
+        "verify": "Check DNS ownership",
+        "tls": "Ownership verified. Waiting for deployment and TLS verification.",
+        "ready": "Verified and enabled",
+        "deactivate": "Deactivate",
+        "remove": "Remove",
+        "confirmRemove": "Confirm removal",
+        "cancel": "Cancel",
+        "invalid": "Check the store and domain name.",
+        "conflict": "This domain is already claimed.",
+        "noProof": "The matching DNS TXT record was not found. Check the record and try again.",
+        "changed": "The request changed. Reload and try again.",
+        "saved": "Domain settings updated.",
+        "verified": "Ownership verified.",
+        "failed": "Domain update failed. Try again."
+      },
       "hub": {
         "title": "Store",
         "purpose": "Your public store: create it, build product pages and publish them.",
@@ -1668,6 +1743,9 @@
         "newTitle": "New product page",
         "fieldTitle": "Page title",
         "fieldSlug": "Page address",
+        "kindLabel": "Page type",
+        "policyKind": "Policy or store information",
+        "policyNeedsText": "Add policy content before publishing.",
         "fieldProduct": "Product",
         "pickProduct": "Choose a product",
         "searchProduct": "Search products",
@@ -1966,6 +2044,19 @@
       "bumpAdd": "Add {name}",
       "submit": "Order now",
       "cod": "Cash on delivery"
+    },
+    "checkout": {
+      "total": "Total including delivery",
+      "sending": "Saving your order…",
+      "review": "Review total",
+      "confirm": "Review the delivery fee and total, then confirm your order.",
+      "unavailable": "We could not save this order. Review your selection and try again.",
+      "retry": "The response was interrupted. Retry with these details to recover your order.",
+      "thanks": "Order received",
+      "next": "We will call you to confirm your cash-on-delivery order.",
+      "missing": "Receipt unavailable",
+      "address": "Delivery address",
+      "simple": "Use the simplified order form"
     }
   },
   "notFoundPage": {
@@ -2271,13 +2362,15 @@
     "groupMoney": "Income, costs and cash.",
     "groupTeam": "Tasks, meetings and performance.",
     "groupSettings": "Workspace, people and logs.",
-    "myDay": "Your queue, tasks and next meeting."
+    "myDay": "Your queue, tasks and next meeting.",
+    "storeTracking": "Configure tracking and inspect event delivery"
   },
   "navSubtitle": {
     "productsNew": "Add a product, then set its variants and costs.",
     "supplierNew": "Add a supplier you buy from.",
     "orderNew": "Create an order by hand.",
-    "orderNotFound": "Every order, with filters, search and history."
+    "orderNotFound": "Every order, with filters, search and history.",
+    "storeTracking": "Configure tracking and inspect event delivery"
   },
   "myDay": {
     "title": "My day",
@@ -2347,5 +2440,27 @@
     "breakEven": "Break-even: needs ≥ {pct}% delivery rate to profit.",
     "breakEvenNever": "Never profitable at these inputs.",
     "incomplete": "Incomplete inputs"
+  },
+  "trackingEvents": {
+    "title": "Tracking events",
+    "purpose": "Inspect delivery, retries and the shared browser/server event identity.",
+    "configuration": "Tracking settings",
+    "filterStatus": "Filter event state",
+    "filterStore": "Filter store",
+    "all": "All states",
+    "allStores": "All stores",
+    "deduplication": "Browser and server use the same event name and event ID. One row is retained for each store, event name and ID.",
+    "empty": "No matching tracking events.",
+    "event": "Event and deduplication ID",
+    "store": "Store",
+    "state": "State",
+    "attempts": "Attempts",
+    "time": "Event time",
+    "next": "Next retry",
+    "sent": "Delivered at",
+    "order": "Open order",
+    "pagination": "Event pages",
+    "previous": "Previous",
+    "nextPage": "Next"
   }
 }

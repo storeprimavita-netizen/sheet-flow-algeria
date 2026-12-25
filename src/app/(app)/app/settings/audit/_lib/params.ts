@@ -38,6 +38,9 @@ export const AUDITED_TABLES = [
   "stores",
   "wilaya_fees",
   "zr_shipments",
+  "shipments",
+  "dispatch_monitor_settings",
+  "store_meta_configs",
 ] as const;
 
 export type AuditParams = { table: string; actor: string; from: string; to: string };

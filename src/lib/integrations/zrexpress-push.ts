@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
 import { deliveryFeeFor } from "@/lib/pricing-delivery";
+import { orderCashOnDelivery, courierBundleItems } from "@/lib/pricing-order";
 import { normalizeText } from "@/lib/utils";
 import { zrSendState } from "@/lib/integrations/zr-sendable";
 import {
@@ -51,6 +52,14 @@ export async function pushToZR(
     .eq("order_id", orderId)
     .maybeSingle();
   if (existing) return { ok: false, error: "This order was already sent to ZR Express." };
+  const { data: dzshipClaim } = await supabase.from("shipment_dispatch_claims")
+    .select("carrier").eq("workspace_id", workspaceId).eq("order_id", orderId).maybeSingle();
+  if (dzshipClaim && dzshipClaim.carrier !== "zrexpress") return { ok: false, error: "This order has another provider's dispatch claim; reconcile it before using ZR Express." };
+
+  const reserve = async (linkOnly: boolean) => supabase.rpc("acquire_shipment_dispatch", {
+    p_workspace_id: workspaceId, p_order_id: orderId, p_carrier: "zrexpress",
+    p_courier_key: "zrexpress", p_store_id: order.store_id ?? undefined, p_link_only: linkOnly,
+  });
 
   const sendState = zrSendState(order);
   // Link-only: a bureau_deposited order without a shipment row may already have a parcel at ZR
@@ -70,6 +79,8 @@ export async function pushToZR(
     try {
       const found = await findZRParcelByExternalId(creds, order.id);
       if (!found) return { ok: false, error: PAST_DISPATCH };
+      const claim = await reserve(true);
+      if (claim.error || !claim.data) return { ok: false, error: "Dispatch ownership is reserved; reconcile before linking." };
       return await saveShipment(supabase, workspaceId, order.id, creds, found, false);
     } catch (e) {
       return { ok: false, error: zrErrorMessage(e, "Failed to reach ZR Express.") };
@@ -155,13 +166,27 @@ export async function pushToZR(
 
   const productName = order.product?.name ?? "Item";
   // COD: the customer pays the courier sale·qty + delivery fee.
-  const amount = (order.sale_price ?? 0) * order.quantity + (order.delivery_fee ?? 0);
+  const amount = orderCashOnDelivery(order);
 
   // Idempotency: a parcel may already exist from an earlier push whose DB insert failed.
   let parcel: { id: string };
   let created = false;
+  let operationId: string | null = null;
   try {
     const found = await findZRParcelByExternalId(creds, order.id);
+    let orderedProducts;
+    if (!found && order.exact_merchandise != null) {
+      const lines = await supabase.from("order_lines").select("quantity,unit_price,selection_label")
+        .eq("order_id",order.id).eq("workspace_id",workspaceId).order("position");
+      if (lines.error || !lines.data?.length || lines.data.reduce((n,l)=>n+l.quantity,0)!==order.quantity)
+        return {ok:false,error:"Shipment items could not be verified."};
+      orderedProducts = courierBundleItems(productName,order.exact_merchandise,lines.data);
+    }
+    const claim = await reserve(!!found);
+    if (claim.error || !claim.data) {
+      return { ok: false, error: "This order has an active dispatch or requires reconciliation." };
+    }
+    operationId = claim.data;
     created = !found;
     parcel =
       found ??
@@ -174,16 +199,24 @@ export async function pushToZR(
         productName,
         quantity: order.quantity,
         unitPrice: order.sale_price ?? 0,
+        orderedProducts,
         description: `${order.quantity}x ${productName}`.slice(0, 250),
         amount,
         externalId: order.id,
         hubId: hub,
       }));
   } catch (e) {
+    if (operationId) await supabase.rpc("mark_dispatch_uncertain", {
+      p_workspace_id: workspaceId, p_order_id: orderId, p_operation_id: operationId,
+    });
     return { ok: false, error: zrErrorMessage(e, "Failed to reach ZR Express.") };
   }
 
-  return saveShipment(supabase, workspaceId, orderId, creds, parcel, created);
+  const saved = await saveShipment(supabase, workspaceId, orderId, creds, parcel, created);
+  if (!saved.ok && operationId) await supabase.rpc("mark_dispatch_uncertain", {
+    p_workspace_id: workspaceId, p_order_id: orderId, p_operation_id: operationId,
+  });
+  return saved;
 }
 
 async function saveShipment(

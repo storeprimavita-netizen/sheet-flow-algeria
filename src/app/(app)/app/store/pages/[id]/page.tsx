@@ -20,10 +20,10 @@ export default async function StorePageEditor({ params }: { params: Promise<{ id
   const supabase = await createClient();
   const [store, { data: page, error: pageError }] = await Promise.all([
     getStore(),
-    supabase.from("store_pages").select("id, title, slug, status, product_id, blocks, seo").eq("id", id).maybeSingle(),
+    supabase.from("store_pages").select("id, title, slug, status, product_id, store_id, kind, blocks, seo").eq("id", id).maybeSingle(),
   ]);
   if (pageError) throw new Error(pageError.message);
-  if (!page || !store) notFound();
+  if (!page || !store || page.store_id !== store.id) notFound();
 
   const [{ data: products, error: productsError }, { data: used, error: usedError }, productOk] = await Promise.all([
     supabase.from("products").select("id, name").order("name"),
@@ -56,6 +56,7 @@ export default async function StorePageEditor({ params }: { params: Promise<{ id
           slug: page.slug,
           status: page.status,
           productId: page.product_id,
+          content: page.kind==="content",
           productOk,
           blocks: blocks.success ? blocks.data : [],
           seo: seo.success ? seo.data : {},

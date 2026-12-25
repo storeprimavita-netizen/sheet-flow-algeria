@@ -1,3 +1,4 @@
+import { orderMerchandise } from "@/lib/pricing-order";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function DeliveryQueuePage({
   let query = supabase
     .from("orders")
     .select(
-      "id, order_seq, customer_name, customer_phone, quantity, sale_price, delivery_fee, delivery_type, delivery_status, swapped_to_order_id, commune, placed_at, product_id, wilaya_code, confirmation_attempts, product:products(name), wilaya:wilayas(name), zr:zr_shipments(tracking_number, state)",
+      "id, order_seq, customer_name, customer_phone, quantity, sale_price, exact_merchandise, delivery_fee, delivery_type, delivery_status, swapped_to_order_id, commune, placed_at, product_id, wilaya_code, confirmation_attempts, product:products(name), wilaya:wilayas(name), zr:zr_shipments(tracking_number, state)",
     );
   const viewsResult = await listViews("shipping");
   const { active, invalid } = resolveView(viewsResult.views, sp.view, "shipping");
@@ -60,7 +61,7 @@ export default async function DeliveryQueuePage({
     quantity: o.quantity,
     delivery_fee: o.delivery_fee,
     // COD: the customer pays the courier sale·qty + delivery fee.
-    to_collect: (o.sale_price ?? 0) * o.quantity + (o.delivery_fee ?? 0),
+    to_collect: orderMerchandise(o) + (o.delivery_fee ?? 0),
     tracking_number: o.zr?.tracking_number ?? null,
     zr_state: o.zr?.state ?? null,
     wilaya_name: o.wilaya?.name ?? null,

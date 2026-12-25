@@ -3,6 +3,7 @@ import { st } from "./t";
 /** Templates keep their {placeholders} (functions cannot cross to a client component). Every visible string of the order form, resolved on the server so the form component stays props-only. */
 export function orderFormStrings() {
   return {
+    checkout: { simple: st("checkout.simple"), address: st("checkout.address"), total: st("checkout.total"), sending: st("checkout.sending"), review: st("checkout.review"), confirm: st("checkout.confirm"), unavailable: st("checkout.unavailable"), retry: st("checkout.retry") },
     title: st("order.title"),
     lead: st("order.lead"),
     sizeLabel: st("order.sizeLabel"),

@@ -1,5 +1,6 @@
 "use client";
 
+import { orderMerchandise } from "@/lib/pricing-order";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ExternalLink } from "lucide-react";
@@ -22,6 +23,7 @@ export type CustomerOrder = {
   product_name: string | null;
   quantity: number;
   sale_price: number | null;
+  exact_merchandise?: number | null;
   confirmation_status: string;
   delivery_status: string;
   placed_at: string | null;
@@ -154,7 +156,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {o.product_name ?? "—"} × <span className="num">{o.quantity}</span> ·{" "}
-                        <span className="num">{formatCurrency((o.sale_price ?? 0) * o.quantity)}</span> ·{" "}
+                        <span className="num">{formatCurrency(orderMerchandise(o))}</span> ·{" "}
                         {formatDateTime(o.placed_at)}
                       </div>
                     </li>

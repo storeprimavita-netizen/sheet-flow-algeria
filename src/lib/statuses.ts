@@ -48,7 +48,7 @@ export type StatusToken =
   | "orange"
   | "rose";
 
-export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review";
+export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review" | "tracking";
 
 /** Every chip color token — the fixed palette user-created options may pick from. */
 export const CHIP_TOKENS: StatusToken[] = [
@@ -106,7 +106,9 @@ function def(
             ? "stock_status"
             : kind === "store"
               ? "store_status"
-              : kind === "review"
+              : kind === "tracking"
+                ? "tracking_status"
+                : kind === "review"
                 ? "review_status"
                 : "task_status";
   return {
@@ -198,6 +200,15 @@ export const REVIEW_STATUS: Record<string, StatusDef> = {
   hidden: def("review", "hidden", "neutral", EyeOff, ["approved"]),
 };
 
+export const TRACKING_STATUS = {
+  pending: def("tracking", "pending", "neutral", Clock, []),
+  sending: def("tracking", "sending", "info", Truck, []),
+  sent: def("tracking", "sent", "success", CheckCircle2, [], { terminal: true }),
+  failed: def("tracking", "failed", "danger", XCircle, []),
+  expired: def("tracking", "expired", "warning", ClockAlert, [], { terminal: true }),
+  skipped: def("tracking", "skipped", "neutral", EyeOff, [], { terminal: true }),
+};
+
 export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   confirmation: CONFIRMATION_STATUS,
   delivery: DELIVERY_STATUS,
@@ -206,6 +217,7 @@ export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   stock: STOCK_STATUS,
   store: STORE_STATUS,
   review: REVIEW_STATUS,
+  tracking: TRACKING_STATUS,
 };
 
 export function getStatus(kind: StatusKind, key: string): StatusDef | undefined {
@@ -222,6 +234,7 @@ export function getStatus(kind: StatusKind, key: string): StatusDef | undefined 
 export const ORDER_SOURCE_TOKEN: Record<string, StatusToken> = {
   shopify: "success",
   lightfunnels: "cyan",
+  store: "info",
   manual: "violet",
 };
 

@@ -825,11 +825,17 @@ describe.skipIf(!URL)("product variants and stock per size (live DB)", () => {
   });
 
   test("00070: authenticated lost TRUNCATE/TRIGGER/REFERENCES and keeps SELECT/INSERT/UPDATE/DELETE on the four variant tables", () => {
+    const queries: string[] = [];
+    const expected: string[] = [];
     for (const t of ["product_options", "product_option_values", "product_variants", "product_variant_values"]) {
-      const has = (priv: string) => psql(`select has_table_privilege('authenticated','public.${t}','${priv}');`).trim();
-      for (const priv of ["TRUNCATE", "TRIGGER", "REFERENCES"]) expect(has(priv)).toBe("f");
-      for (const priv of ["SELECT", "INSERT", "UPDATE", "DELETE"]) expect(has(priv)).toBe("t");
+      for (const priv of ["TRUNCATE", "TRIGGER", "REFERENCES", "SELECT", "INSERT", "UPDATE", "DELETE"]) {
+        queries.push(`select has_table_privilege('authenticated','public.${t}','${priv}');`);
+        expected.push(["TRUNCATE", "TRIGGER", "REFERENCES"].includes(priv) ? "f" : "t");
+      }
     }
+    const actual = psql(queries.join("\n")).trim().split(/\r?\n/);
+    expect(actual).toHaveLength(expected.length);
+    expected.forEach((value, i) => expect(actual[i], queries[i]).toBe(value));
   });
 
   test("00070: an admin product delete still commits with variants present", async () => {
@@ -895,14 +901,15 @@ describe.skipIf(!URL)("product variants and stock per size (live DB)", () => {
   });
 
   test("00070: anon and PUBLIC lack TRUNCATE/TRIGGER/REFERENCES on the four variant tables", () => {
+    const queries: string[] = [];
     for (const t of ["product_options", "product_option_values", "product_variants", "product_variant_values"]) {
       for (const priv of ["TRUNCATE", "TRIGGER", "REFERENCES"]) {
-        expect(psql(`select has_table_privilege('anon','public.${t}','${priv}');`).trim(), `anon ${t} ${priv}`).toBe("f");
-        expect(
-          psql(`select exists (select 1 from information_schema.role_table_grants where grantee='PUBLIC' and table_schema='public' and table_name='${t}' and privilege_type='${priv}');`).trim(),
-          `PUBLIC ${t} ${priv}`,
-        ).toBe("f");
+        queries.push(`select has_table_privilege('anon','public.${t}','${priv}');`);
+        queries.push(`select exists (select 1 from information_schema.role_table_grants where grantee='PUBLIC' and table_schema='public' and table_name='${t}' and privilege_type='${priv}');`);
       }
     }
+    const actual = psql(queries.join("\n")).trim().split(/\r?\n/);
+    expect(actual).toHaveLength(queries.length);
+    actual.forEach((value, i) => expect(value, queries[i]).toBe("f"));
   });
 });

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Field } from "@/components/field";
 import { Combobox } from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 
 import { createPage } from "../actions";
@@ -18,6 +19,7 @@ export function CreatePageForm({ storeId, products }: { storeId: string; product
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [kind,setKind]=useState(products.length?"product":"content");
   const [productId, setProductId] = useState("");
 
   function submit(formData: FormData) {
@@ -36,8 +38,12 @@ export function CreatePageForm({ storeId, products }: { storeId: string; product
     <form action={submit} className="card-surface space-y-4 rounded-xl p-5">
       <h2 className="text-base font-semibold">{t("pages.newTitle")}</h2>
       <input type="hidden" name="store_id" value={storeId} />
+      <Field label={t("pages.kindLabel")}>
+        <Select name="kind" value={kind} onValueChange={setKind}><SelectTrigger aria-label={t("pages.kindLabel")}><SelectValue/></SelectTrigger>
+          <SelectContent>{products.length>0 && <SelectItem value="product">{t("pages.fieldProduct")}</SelectItem>}<SelectItem value="content">{t("pages.policyKind")}</SelectItem></SelectContent></Select>
+      </Field>
       <div className="grid gap-4 md:grid-cols-3">
-        <Field label={t("pages.fieldProduct")}>
+        {kind==="product" && <Field label={t("pages.fieldProduct")}>
           <Combobox
             name="product_id"
             value={productId}
@@ -47,7 +53,7 @@ export function CreatePageForm({ storeId, products }: { storeId: string; product
             searchPlaceholder={t("pages.searchProduct")}
             emptyText={t("pages.noProductsFound")}
           />
-        </Field>
+        </Field>}
         <Field label={t("pages.fieldTitle")} htmlFor="page-title">
           <Input id="page-title" name="title" required maxLength={80} />
         </Field>
@@ -60,7 +66,7 @@ export function CreatePageForm({ storeId, products }: { storeId: string; product
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending || !productId}>
+      <Button type="submit" disabled={pending || (kind==="product" && !productId)}>
         <Plus className="h-4 w-4" />
         {t("pages.create")}
       </Button>

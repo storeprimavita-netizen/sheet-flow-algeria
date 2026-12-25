@@ -54,7 +54,7 @@ export default async function FinanceOverviewPage({
     supabase.from("account_balances").select("account_id, name, currency, balance, low_balance_threshold, is_active").eq("workspace_id", profile.workspaceId),
     supabase.rpc("dashboard_stats", { p_from: from, p_to: to, p_product: product ? [product] : undefined }),
     // Receivables are a balance, not a period figure: every delivered order the courier hasn't paid for.
-    supabase.from("orders").select("id, sale_price, quantity, updated_at, cash:cash_collections(id)").eq("delivery_status", "delivered"),
+    supabase.from("orders").select("id, sale_price, exact_merchandise, quantity, updated_at, cash:cash_collections(id)").eq("delivery_status", "delivered"),
     supabase.from("cash_collections").select("amount_dzd").eq("status", "collected"),
   ]);
 
@@ -71,7 +71,7 @@ export default async function FinanceOverviewPage({
     if (o.cash?.length) continue;
     const days = (now - new Date(o.updated_at).getTime()) / 86400000;
     const bucket = aging.find((b) => days <= b.max)!;
-    bucket.amount += (o.sale_price ?? 0) * o.quantity;
+    bucket.amount += orderMerchandise(o);
     bucket.count += 1;
   }
   const owed = aging.reduce((s, b) => s + b.amount, 0);
@@ -285,3 +285,4 @@ export default async function FinanceOverviewPage({
     </div>
   );
 }
+import { orderMerchandise } from "@/lib/pricing-order";

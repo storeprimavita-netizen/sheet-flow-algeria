@@ -5,6 +5,7 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { browserTrackingEnabled } from "@/lib/integrations/meta-outbox";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { blocksSchema, seoSchema, type Block, type Seo } from "./blocks";
@@ -29,6 +30,7 @@ export type PublicProductPage = {
     slug: string;
     name: string;
     theme: string;
+    browseTracking?: boolean;
     settings: { phone?: string; whatsappUrl?: string; instagramUrl?: string; announcement?: string; slogan?: string };
   };
   page: { slug: string; title: string; blocks: Block[]; seo: Seo };
@@ -136,6 +138,7 @@ async function buildProductPage(
       slug: store.slug,
       name: store.name,
       theme: store.theme,
+      ...(await browserTrackingEnabled(db,store.workspace_id,store.id) && {browseTracking:true}),
       settings: {
         phone: set.phone,
         whatsappUrl: set.whatsapp ? waLink(set.whatsapp) : undefined,

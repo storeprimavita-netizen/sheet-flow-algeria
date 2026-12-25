@@ -1,3 +1,4 @@
+import { orderMerchandise } from "@/lib/pricing-order";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -20,6 +21,7 @@ import { OrderTaxonomyCard } from "./order-taxonomy-card";
 import { SwapBadge } from "@/components/swap-badge";
 import { SwapCard } from "./swap-card";
 import { CrumbRecord } from "@/components/breadcrumbs";
+import { StoreBasketCard } from "./store-basket-card";
 import { VariantCard } from "./variant-card";
 import { Meta, showsSizeCell, SizeMeta, WilayaValue } from "./order-meta";
 import { loadProductVariants } from "@/lib/catalog/variants-data";
@@ -149,6 +151,10 @@ export default async function OrderDetailPage({
 
   const productSizes = isAdmin && order.product_id ? ((await loadProductVariants(supabase, [order.product_id])).get(order.product_id)?.variants ?? []) : [];
   const showsCard = isAdmin && productSizes.length > 0;
+  const lineResult = order.exact_merchandise != null && role !== "delivery_agent"
+    ? await supabase.from("order_lines").select("id,variant_id,selection_label,quantity,unit_price").eq("workspace_id",workspaceId).eq("order_id",id).order("position")
+    : {data:[],error:null};
+  if(lineResult.error) throw new Error("Could not load order items");
 
   const phone = order.customer?.phone ?? order.customer_phone;
   const isCancelled = order.confirmation_status === "cancelled" || order.delivery_status === "cancelled";
@@ -187,12 +193,12 @@ export default async function OrderDetailPage({
           {phone ? <PhoneLinks phone={phone} callLabel={t("orders.call")} waLabel={t("orders.whatsapp")} /> : null}
         </Meta>
         <Meta label={t("fields.quantity")}>{order.quantity}</Meta>
-        <Meta label={t("fields.unit_price")}>{formatCurrency(order.sale_price)}</Meta>
+        {order.exact_merchandise == null && <Meta label={t("fields.unit_price")}>{formatCurrency(order.sale_price)}</Meta>}
         <Meta label={t("fields.total_amount")}>
-          {formatCurrency((order.sale_price ?? 0) * order.quantity)}
+          {formatCurrency(orderMerchandise(order))}
         </Meta>
         <Meta label={t("orders.toCollect")}>
-          <span className="num font-medium">{formatCurrency((order.sale_price ?? 0) * order.quantity + (order.delivery_fee ?? 0))}</span>
+          <span className="num font-medium">{formatCurrency(orderMerchandise(order) + (order.delivery_fee ?? 0))}</span>
         </Meta>
         <Meta label={t("fields.wilaya")}>{order.wilaya ? <WilayaValue code={order.wilaya_code} name={order.wilaya.name} /> : "—"}</Meta>
         <Meta label={t("fields.city")}>{order.commune ?? "—"}</Meta>
@@ -210,7 +216,11 @@ export default async function OrderDetailPage({
         </div>
       ) : null}
 
-      {showsCard ? (
+      {lineResult.data?.map(line => <p key={line.id} className="num"><bdi>{line.selection_label}</bdi> · {line.quantity} × {formatCurrency(line.unit_price)}</p>)}
+      {isAdmin && order.exact_merchandise != null && lineResult.data?.length && !zrExists && order.delivery_status==="wait_for_deposit" && order.confirmation_status!=="cancelled"
+        ? <StoreBasketCard key={lineResult.data.map(l=>l.id).join(",")} orderId={id} lines={lineResult.data}
+            sizes={productSizes.map(v=>({id:v.id,label:v.label,isActive:v.isActive}))}/> : null}
+      {showsCard && order.exact_merchandise == null ? (
         <VariantCard
           orderId={order.id}
           currentId={order.variant_id}

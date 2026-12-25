@@ -13,6 +13,9 @@ import { getZRCredentials, getZRParcel, zrErrorMessage } from "@/lib/integration
 import { applyZRParcelState } from "@/lib/integrations/zrexpress-webhook";
 import { hubsForOrder, pushToZR } from "@/lib/integrations/zrexpress-push";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dispatchDZShipOrder, recoverDZShipOrder } from "@/lib/integrations/dzship-dispatch";
+import { dzshipProvider } from "@/lib/integrations/dzship";
+import { syncShipmentTracking } from "@/lib/integrations/shipment-sync";
 import { SETTINGS_SCHEMAS } from "@/lib/settings";
 import { newOrderBlock } from "@/lib/pricing-delivery";
 import {
@@ -175,6 +178,97 @@ export async function pushOrderToZRExpress(orderId: string, hubId?: string | nul
   const res = await pushToZR(await createClient(), workspaceId, orderId, hubId);
   if (res.ok) revalidatePath(`/app/sell/orders/${orderId}`);
   return res;
+}
+
+/** Explicit admin-only sandbox dispatch; real courier dispatch needs per-store credentials. */
+export async function createDZShipSandboxShipment(input: unknown): Promise<UpdateResult> {
+  const parsed = z.object({ orderId: z.string().uuid(), stopDeskId: z.string().trim().min(1).optional() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid shipment request" };
+  const { workspaceId } = await adminProfile();
+  if (process.env.NODE_ENV === "production") return { ok: false, error: "Sandbox dispatch is disabled in production" };
+  const result = await dispatchDZShipOrder(
+    await createAdminClient(), dzshipProvider("sandbox"), workspaceId,
+    parsed.data.orderId, parsed.data.stopDeskId,
+  );
+  if (!result.ok) return { ok: false, error: result.reason };
+  revalidatePath(`/app/sell/orders/${parsed.data.orderId}`);
+  return { ok: true };
+}
+
+async function sandboxShipment(input: unknown) {
+  const shipmentId = z.string().uuid().parse(input);
+  const { workspaceId } = await adminProfile();
+  if (process.env.NODE_ENV === "production") throw new Error("Sandbox operations are disabled in production");
+  const admin = await createAdminClient();
+  const { data: shipment, error } = await admin.from("shipments")
+    .select("id,order_id,carrier,courier_key,tracking_number,parcel_id")
+    .eq("id", shipmentId).eq("workspace_id", workspaceId).eq("carrier", "dzship")
+    .eq("courier_key", "sandbox").single();
+  if (error || !shipment?.tracking_number) throw new Error("Shipment not found in workspace");
+  return { admin, provider: dzshipProvider("sandbox"), shipment, workspaceId };
+}
+
+export async function recoverDZShipSandboxDispatch(input: unknown): Promise<UpdateResult> {
+  const orderId = z.string().uuid().parse(input);
+  const { workspaceId } = await adminProfile();
+  if (process.env.NODE_ENV === "production") return { ok: false, error: "Sandbox recovery is disabled in production" };
+  try {
+    await recoverDZShipOrder(await createAdminClient(), dzshipProvider("sandbox"), workspaceId, orderId);
+    revalidatePath(`/app/sell/orders/${orderId}`);
+    return { ok: true };
+  } catch { return { ok: false, error: "Recovery requires confirmed provider evidence; no parcel was created" }; }
+}
+
+export async function requestDZShipReconciliation(input: unknown): Promise<UpdateResult> {
+  const parsed = z.object({ orderId: z.string().uuid(), reason: z.enum([
+    "missing_response", "provider_unavailable", "operator_review",
+  ]) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid reconciliation request" };
+  const { workspaceId } = await adminProfile();
+  const session = await createClient();
+  const { data: identity, error: identityError } = await session.auth.getUser();
+  if (identityError || !identity.user) return { ok: false, error: "Forbidden" };
+  const admin = await createAdminClient();
+  const { error } = await admin.rpc("request_dispatch_reconciliation", {
+    p_workspace_id: workspaceId, p_order_id: parsed.data.orderId,
+    p_actor: identity.user.id, p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: "No unresolved dispatch is available for review" };
+  revalidatePath(`/app/sell/orders/${parsed.data.orderId}`);
+  return { ok: true };
+}
+
+export async function refreshDZShipSandboxShipment(input: unknown): Promise<UpdateResult> {
+  try {
+    const { admin, provider, shipment, workspaceId } = await sandboxShipment(input);
+    await syncShipmentTracking(admin, provider, workspaceId, shipment.id);
+    revalidatePath(`/app/sell/orders/${shipment.order_id}`);
+    return { ok: true };
+  } catch { return { ok: false, error: "Sandbox tracking refresh failed" }; }
+}
+
+export async function getDZShipSandboxLabel(input: unknown): Promise<{ ok: true; pdfBase64: string } | { ok: false; error: string }> {
+  try {
+    const { provider, shipment } = await sandboxShipment(input);
+    const result = await provider.getLabel!(shipment.tracking_number!);
+    if (!result.pdf) return { ok: false, error: "Courier did not provide a PDF label" };
+    return { ok: true, pdfBase64: Buffer.from(result.pdf).toString("base64") };
+  } catch { return { ok: false, error: "Sandbox label retrieval failed" }; }
+}
+
+export async function cancelDZShipSandboxShipment(input: unknown): Promise<UpdateResult> {
+  try {
+    const { admin, provider, shipment, workspaceId } = await sandboxShipment(input);
+    await provider.cancelParcel!(shipment.tracking_number!);
+    const { error } = await admin.rpc("apply_shipment_tracking", {
+      p_workspace_id: workspaceId, p_shipment_id: shipment.id,
+      p_state: "cancelled", p_occurred_at: new Date().toISOString(),
+      p_situation: "Sandbox cancellation", p_live: true,
+    });
+    if (error) return { ok: false, error: "Cancellation succeeded but shipment persistence failed" };
+    revalidatePath(`/app/sell/orders/${shipment.order_id}`);
+    return { ok: true };
+  } catch { return { ok: false, error: "Sandbox cancellation failed" }; }
 }
 
 /**
@@ -531,6 +625,28 @@ export async function createOrder(formData: FormData): Promise<OrderFormState> {
 // Change (or assign) the size of an order — admin only. The database moves the stock hold
 // from the old variant to the new one in one logged step and rewrites the label (D54.6).
 // ---------------------------------------------------------------------------
+export async function requoteStoreBasket(orderId: string, pieces: (string | null)[], expected?: string) {
+  await adminProfile();
+  const input=z.object({orderId:z.uuid(),pieces:z.array(z.uuid().nullable()).min(1).max(50),expected:z.string().max(32000).optional()})
+    .safeParse({orderId,pieces,expected});
+  if (!input.success) return {ok:false as const};
+  let snapshot;
+  if (expected!==undefined) {
+    try { snapshot=z.record(z.string(),z.json()).parse(JSON.parse(expected)); }
+    catch { return {ok:false as const}; }
+  }
+  const db=await createClient();
+  const response=await db.rpc("requote_store_basket",{p_order:orderId,p_pieces:pieces,p_expected:snapshot});
+  const quote=z.object({oldTotal:z.number(),newTotal:z.number()}).safeParse(response.data);
+  if(response.error || !quote.success) return {ok:false as const};
+  if (expected!==undefined) {
+    revalidatePath("/app/sell/orders/"+orderId);
+    revalidatePath("/app/sell/orders");
+    revalidatePath("/app/catalog/stock");
+    markStorePublicStale();
+  }
+  return {ok:true as const,...quote.data,snapshot:JSON.stringify(response.data)};
+}
 const changeOrderVariantSchema = z.object({ orderId: z.string().uuid(), variantId: z.string().uuid() });
 
 export async function changeOrderVariant(orderId: string, variantId: string): Promise<UpdateResult> {

@@ -6,7 +6,8 @@ import { OrderForm } from "@/components/store/order-form";
 import { orderFormStrings } from "@/components/store/order-form-strings";
 import { WILAYAS } from "@/lib/store/wilayas";
 import { PreviewFrame } from "./preview-frame";
-import { ProductView } from "@/components/store/product-view";
+import { blocksSchema } from "@/lib/store/blocks";
+import { BlockView, ProductView } from "@/components/store/product-view";
 import { ButtonLink } from "@/components/button-link";
 import { CrumbRecord } from "@/components/breadcrumbs";
 import { assembleProductPage } from "@/lib/store/data";
@@ -25,8 +26,12 @@ export default async function StorePagePreview({ params }: { params: Promise<{ i
   const t = await getTranslations("store.admin");
   const supabase = await createClient();
 
-  const { data: page, error: pageError } = await supabase.from("store_pages").select("id, store_id, product_id, slug, title, blocks, seo").eq("id", id).maybeSingle();
+  const { data: page, error: pageError } = await supabase.from("store_pages").select("id, store_id, product_id, kind, slug, title, blocks, seo").eq("id", id).maybeSingle();
   if (pageError) throw new Error(`store preview page: ${pageError.message}`);
+  if (page?.kind==="content") {
+    const blocks=blocksSchema.safeParse(page.blocks);
+    return <PreviewFrame><article className="store-root store-blocks" lang="ar" dir="rtl"><h1>{page.title}</h1>{blocks.success&&blocks.data.map((b,i)=><BlockView key={i} block={b}/>)}</article></PreviewFrame>;
+  }
   if (!page || !page.product_id) notFound();
   const [{ data: store, error: storeError }, { data: product, error: productError }] = await Promise.all([
     supabase.from("stores").select("id, workspace_id, slug, name, theme, settings").eq("id", page.store_id).maybeSingle(),

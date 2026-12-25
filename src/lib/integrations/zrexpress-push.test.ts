@@ -12,6 +12,7 @@ let creates: number;
 let lastBody: Record<string, unknown> | null;
 let searchFails: boolean;
 let ignoreFilter: boolean; // simulates ZR silently ignoring an unknown filter
+let rejectCreate429: boolean;
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -29,6 +30,7 @@ beforeAll(async () => {
       }
       if (req.url === "/parcels" && req.method === "POST") {
         creates++;
+        if (rejectCreate429) return send(429, { error: "synthetic rate limit" });
         lastBody = JSON.parse(body);
         const p = { id: `p${creates}`, externalId: JSON.parse(body).externalId };
         parcels.push(p);
@@ -42,6 +44,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 beforeEach(() => {
+  rejectCreate429 = false;
   parcels = [];
   creates = 0;
   lastBody = null;
@@ -54,7 +57,7 @@ beforeEach(() => {
 // Chainable stub: filters return the builder, terminal calls resolve per table.
 function fakeSupabase(
   insertError: { code?: string; message: string } | null,
-  over: { order?: Record<string, unknown>; fees?: Record<string, unknown> | null; shipment?: Record<string, unknown> } = {},
+  over: { order?: Record<string, unknown>; fees?: Record<string, unknown> | null; lines?: {selection_label:string;quantity:number;unit_price:number}[]; shipment?: Record<string, unknown> } = {},
 ) {
   const tables: Record<string, unknown> = {
     orders: {
@@ -71,6 +74,7 @@ function fakeSupabase(
   const from = (t: string) => {
     const q: Record<string, unknown> = {};
     q.select = () => q;
+    if (t === "order_lines") q.order = async () => ({data:over.lines});
     q.eq = (c: string, v: unknown) => (filters.push([t, c, v]), q);
     q.maybeSingle = async () => ({ data: t === "zr_territories" ? { id: "w1" } : (tables[t] ?? null) });
     if (t === "zr_territories") {
@@ -83,10 +87,39 @@ function fakeSupabase(
     };
     return q;
   };
-  return { client: { from } as never, inserts, filters };
+  const rpc = vi.fn(async () => ({ data: "synthetic-operation", error: null }));
+  return { client: { from, rpc } as never, inserts, filters, rpc };
 }
 
 describe("swapped orders", () => {
+  it("sends a single exact bundle COD with correctly allocated variant items",async()=>{
+    const {client}=fakeSupabase(null,{order:{quantity:3,sale_price:null,exact_merchandise:10000,delivery_fee:500},
+      lines:[{selection_label:"M",quantity:2,unit_price:4000},{selection_label:"L",quantity:1,unit_price:4000}]});
+    expect(await pushToZR(client,"w","o1")).toEqual({ok:true});
+    expect(lastBody).toMatchObject({amount:10500,orderedProducts:[
+      {productName:"P / M",quantity:1,unitPrice:3333.33},{productName:"P / M",quantity:1,unitPrice:3333.34},{productName:"P / L",quantity:1,unitPrice:3333.33}
+    ]});
+  });
+  it("does not create when the shared database reservation is denied", async () => {
+    const fixture = fakeSupabase(null);
+    fixture.rpc.mockResolvedValueOnce({ data: "", error: null });
+    expect((await pushToZR(fixture.client, "w", "o1")).ok).toBe(false);
+    expect(creates).toBe(0);
+    expect(fixture.inserts).toHaveLength(0);
+  });
+
+  it("never retries a parcel create returning 429 and records an uncertain outcome", async () => {
+    rejectCreate429 = true;
+    const fixture = fakeSupabase(null);
+    const result = await pushToZR(fixture.client, "w", "o1");
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining("429") });
+    expect(creates).toBe(1);
+    expect(fixture.inserts).toHaveLength(0);
+    expect(fixture.rpc).toHaveBeenCalledWith("mark_dispatch_uncertain", {
+      p_workspace_id: "w", p_order_id: "o1", p_operation_id: "synthetic-operation",
+    });
+  });
+
   it("refuses a swapped order and never calls the carrier", async () => {
     const { client, inserts } = fakeSupabase(null, { order: { swapped_to_order_id: "o2" } });
     const r = await pushToZR(client, "w", "o1");

@@ -43,7 +43,7 @@ export default async function CustomersPage({
     ? await supabase
         .from("orders")
         .select(
-          "id, customer_id, order_seq, quantity, sale_price, confirmation_status, delivery_status, placed_at, product:products(name)",
+          "id, customer_id, order_seq, quantity, sale_price, exact_merchandise, confirmation_status, delivery_status, placed_at, product:products(name)",
         )
         .in("customer_id", customerIds)
         .order("placed_at", { ascending: false })
@@ -59,7 +59,7 @@ export default async function CustomersPage({
       order_seq: o.order_seq,
       product_name: o.product?.name ?? null,
       quantity: o.quantity,
-      sale_price: o.sale_price,
+      sale_price: o.sale_price, exact_merchandise: o.exact_merchandise,
       confirmation_status: o.confirmation_status,
       delivery_status: o.delivery_status,
       placed_at: o.placed_at,

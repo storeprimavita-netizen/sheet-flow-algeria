@@ -24,7 +24,7 @@ type SizeCol = (typeof SIZEGUIDE_COLUMNS)[number];
 const MAX_SIZE_ROWS = 12;
 type Seo = { title: string; description: string; image: string };
 type Props = {
-  page: { id: string; title: string; slug: string; status: string; productId: string | null; productOk: boolean; blocks: Block[]; seo: Partial<Seo> };
+  page: { id: string; content?:boolean; title: string; slug: string; status: string; productId: string | null; productOk: boolean; blocks: Block[]; seo: Partial<Seo> };
   store: { slug: string; status: string };
   products: { id: string; name: string }[];
 };
@@ -150,7 +150,7 @@ export function PageEditor({ page, store, products }: Props) {
   }
 
   const published = status === "published";
-  const publishReason = !page.productId ? t("publishNeedsProduct") : !page.productOk ? t("publishProductNotReady") : dirty ? t("publishNeedsSave") : null;
+  const publishReason = page.content ? (!rows.length ? tp("policyNeedsText") : dirty ? t("publishNeedsSave") : null) : !page.productId ? t("publishNeedsProduct") : !page.productOk ? t("publishProductNotReady") : dirty ? t("publishNeedsSave") : null;
   const liveReason = store.status !== "live" ? t("viewLiveDisabledStore") : !published ? t("viewLiveDisabledPage") : null;
   const lockedRow = (label: string) => (
     <li className="flex items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
@@ -213,7 +213,7 @@ export function PageEditor({ page, store, products }: Props) {
               </Button>
             </span>
           ) : (
-            <ButtonLink href={`/s/${store.slug}/${page.slug}`} variant="outline" size="sm">
+            <ButtonLink href={`/s/${store.slug}/${page.content ? "policies/" : ""}${page.slug}`} variant="outline" size="sm">
               <ExternalLink className="h-4 w-4" />
               {t("viewLive")}
             </ButtonLink>
@@ -245,7 +245,7 @@ export function PageEditor({ page, store, products }: Props) {
             <Input id="pe-slug" value={slug} dir="ltr" maxLength={40} autoCapitalize="none" spellCheck={false} onChange={(e) => setSlug(e.target.value)} />
           </Field>
         </div>
-        <div>
+        {!page.content && <div>
           <p className="text-xs font-medium text-muted-foreground">{t("product")}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Combobox
@@ -266,15 +266,15 @@ export function PageEditor({ page, store, products }: Props) {
             ) : null}
             {page.productId && published ? <span className="text-xs text-muted-foreground">{t("unlinkLocked")}</span> : null}
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold">{t("blocks")}</h2>
         <ul className="space-y-2">
-          {lockedRow(t("lockedGallery"))}
+          {!page.content && lockedRow(t("lockedGallery"))}
           {lockedRow(t("lockedTitle"))}
-          {lockedRow(t("lockedOrder"))}
+          {!page.content && lockedRow(t("lockedOrder"))}
           {rows.map((r, i) => (
             <li key={r.id} className="card-surface space-y-3 rounded-xl p-4">
               <div className="flex items-center gap-2">
@@ -345,14 +345,14 @@ export function PageEditor({ page, store, products }: Props) {
               {t(type === "heading" ? "addHeading" : type === "text" ? "addText" : type === "image" ? "addImage" : "addList")}
             </Button>
           ))}
-          <Button type="button" variant="outline" size="sm" disabled={has("sizeguide")} title={has("sizeguide") ? t("onlyOne") : undefined} onClick={() => add("sizeguide")}>
+          {!page.content && <><Button type="button" variant="outline" size="sm" disabled={has("sizeguide")} title={has("sizeguide") ? t("onlyOne") : undefined} onClick={() => add("sizeguide")}>
             <Ruler className="h-4 w-4" />
             {t("addSizeguide")}
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={has("reviews")} title={has("reviews") ? t("onlyOne") : undefined} onClick={() => add("reviews")}>
             <Star className="h-4 w-4" />
             {t("addReviews")}
-          </Button>
+          </Button></>}
         </div>
         <p className="sr-only" aria-live="polite">
           {live}

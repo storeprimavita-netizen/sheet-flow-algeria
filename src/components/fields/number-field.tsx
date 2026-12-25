@@ -13,7 +13,10 @@ export function parseNumberInput(text: string): number | null {
 
 /** Integer mode: keep the digits before the decimal point; what follows is dropped, digits are never joined. */
 export function integerInput(raw: string): string {
-  return raw.split(".")[0].replace(/[^\d]/g, "");
+  const beforeDot = raw.split(".", 1)[0];
+  // Preserve pasted comma-grouped whole amounts, e.g. 12,345 or 12,345,678.90.
+  if (/^-?\d{1,3}(?:,\d{3})+$/.test(beforeDot.trim())) return beforeDot.replace(/\D/g, "");
+  return beforeDot.split(",", 1)[0].replace(/\D/g, "");
 }
 
 /**

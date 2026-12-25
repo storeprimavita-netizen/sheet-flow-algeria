@@ -9,10 +9,12 @@ import { comparePrice, piecesCharge } from "@/lib/store/offer-price";
 
 import type { OrderFormStrings } from "./order-form-strings";
 import { Swatch } from "./swatch";
+import { recordCheckoutPixel } from "./receipt-tracking";
+import { checkoutPost, clearCheckout, markPending, recoverPending } from "./checkout-recovery";
 
-/** Props-only: no server imports, no data fetching, strings come in. Used in the admin preview until orders open (STORE-4). */
+/** Shared storefront form. Preview omits checkout and remains inert. */
 export type OrderFormProps = {
-  /** future STORE-4 endpoint; the form posts here (method post, never GET: no phone number in a URL) */
+  /** POST destination. Customer information stays out of query strings. */
   action: string;
   strings: OrderFormStrings;
   variants: PublicVariant[];
@@ -26,6 +28,8 @@ export type OrderFormProps = {
   pricingMode: "uniform" | "per_value" | "per_variant";
   /** safe-area sticky CTA: preview only */
   stickyCta?: boolean;
+  checkout?: { store: string; page: string };
+
 };
 
 const fill = (tpl: string, p: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(p[k] ?? ""));
@@ -52,7 +56,7 @@ function groupColors(variants: PublicVariant[]): ColorGroup[] {
   return [...groups.values()].sort((a, b) => a.key - b.key);
 }
 
-export function OrderForm({ action, strings: s, variants, basePrice, offers, bump, fields, deliveryMethods, wilayas, pricingMode, stickyCta }: OrderFormProps) {
+export function OrderForm({ action, strings: s, variants, basePrice, offers, bump, fields, deliveryMethods, wilayas, pricingMode, stickyCta, checkout }: OrderFormProps) {
   const unitLabel = s.currency;
   const sized = variants.length > 0;
   const colors = groupColors(variants);
@@ -70,6 +74,21 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
   const [delivery, setDelivery] = React.useState<string | null>(deliveryMethods.length === 1 ? deliveryMethods[0] : null);
   const [errors, setErrors] = React.useState<Errors>({});
   const formRef = React.useRef<HTMLFormElement>(null);
+  const requestId = React.useRef<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [quote, setQuote] = React.useState<{ token: string; total: number; deliveryFee: number; key: string } | null>(null);
+  const [message, setMessage] = React.useState("");
+  const [quoteReady, setQuoteReady] = React.useState(false);
+  React.useEffect(() => { setQuoteReady(false); if (!quote) return; const timer = setTimeout(() => setQuoteReady(true), 2100); return () => clearTimeout(timer); }, [quote]);
+  const submitting = React.useRef(false);
+  React.useEffect(() => {
+    if (!checkout) return;
+    try {
+      const key = "checkout-request:" + checkout.store + "/" + checkout.page;
+      requestId.current = sessionStorage.getItem(key) || crypto.randomUUID();
+      sessionStorage.setItem(key, requestId.current);
+    } catch { requestId.current ??= crypto.randomUUID(); }
+  }, [checkout?.store, checkout?.page]);
 
   const piecesFor = (n: number, prev: Piece[]) => Array.from({ length: n }, (_, i) => prev[i] ?? (same ? prev[0] ?? emptyPiece : emptyPiece));
   const rows = piecesFor(qty, pieces);
@@ -133,8 +152,8 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
     return e;
   }
 
-  function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
-    ev.preventDefault(); // inert until orders open (STORE-4): nothing leaves the page
+  async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
     const e = validate(ev.currentTarget);
     setErrors(e);
     const firstBad = Object.keys(e)[0];
@@ -142,6 +161,57 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
       const field = ev.currentTarget.querySelector<HTMLElement>(`[data-field="${firstBad}"]:not(:disabled)`)
         ?? ev.currentTarget.querySelector<HTMLElement>(`[data-choice-group="${firstBad}"]`);
       field?.focus();
+      return;
+    }
+    if (!checkout || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setMessage("");
+    const data = new FormData(ev.currentTarget);
+    requestId.current ??= crypto.randomUUID();
+    const selection = { ...checkout, requestId: requestId.current,
+      pieces: rows.map(piece => sized ? piece.variantId ?? null : null),
+      offerId: offer?.id ?? null, wilaya: Number(data.get("wilaya")), delivery };
+    const key = JSON.stringify(selection);
+    try {
+      if (!quote || quote.key !== key) {
+        const recovered=await recoverPending(checkout.store,checkout.page);
+        if(recovered.startsWith("/s/")) {
+          clearCheckout(checkout.store,checkout.page);
+          window.location.replace(recovered);
+          return;
+        }
+        if(recovered==="unavailable") {setMessage(s.checkout.retry); return;}
+        const {response,result}=await checkoutPost("/api/store/order/quote",selection,15000);
+        if (!response.ok || result.status !== "quoted" || typeof result.token !== "string" || !Number.isFinite(result.total)) {
+          setMessage(s.checkout.unavailable); return;
+        }
+        setQuote({ token: result.token, total: result.total, deliveryFee: result.deliveryFee, key });
+        setMessage(s.checkout.confirm);
+        return;
+      }
+      let consent = false;
+      try { consent = sessionStorage.getItem("meta-consent:" + checkout.store) === "yes"; } catch {}
+      if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) consent = false;
+      const custom = Object.fromEntries(fields.filter(f => !["name", "phone", "wilaya", "commune", "delivery"].includes(f.key)).map(f => [f.key, String(data.get(f.type === "core" ? f.key : "custom_" + f.key) ?? "")]));
+      markPending(checkout.store,checkout.page,selection.requestId);
+      const {response,result}=await checkoutPost("/api/store/order",{ ...selection, token: quote.token, trap: String(data.get("website") ?? ""),
+          name: String(data.get("name") ?? ""), phone: String(data.get("phone") ?? ""),
+          commune: String(data.get("commune") ?? ""), address: String(data.get("address") ?? ""),
+          fields: custom, consent },20000);
+      if (response.ok && result.status === "accepted" && /^[a-f0-9-]{36}$/.test(result.receipt)) {
+        if (result.tracking) await recordCheckoutPixel(checkout.store, result.tracking);
+        clearCheckout(checkout.store,checkout.page);
+        window.location.assign("/s/" + checkout.store + "/thanks/" + result.receipt);
+        return;
+      }
+      if (result.status === "requote" || result.status === "expired") setQuote(null);
+      setMessage(s.checkout.unavailable);
+    } catch {
+      setMessage(s.checkout.retry);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
   }
   function onBlur(ev: React.FocusEvent<HTMLFormElement>) {
@@ -170,9 +240,11 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
   };
 
   return (
-    <form ref={formRef} className="store-form" method="post" action={action} noValidate onSubmit={onSubmit} onBlur={onBlur} aria-labelledby="order-title">
+    <form ref={formRef} className="store-form" method="post" action={checkout ? `/s/${checkout.store}/${checkout.page}/order` : action} noValidate onSubmit={onSubmit} onBlur={onBlur} aria-labelledby="order-title">
+      <div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       <h2 id="order-title" className="store-form-title">{s.title}</h2>
       <p className="store-form-lead">{s.lead}</p>
+      {checkout && <a href={`/s/${checkout.store}/${checkout.page}/order`}>{s.checkout.simple}</a>}
 
       {sized ? (
         <div className="store-piece">
@@ -342,6 +414,10 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
         })}
       </div>
 
+      {checkout && delivery === "home" && <label className="store-field">
+        <span className="store-label">{s.checkout.address}</span>
+        <textarea name="address" className="store-input" maxLength={300} autoComplete="street-address" />
+      </label>}
       {bump ? (
         <label className="store-offer">
           <input type="checkbox" name="bump" value={bump.id} checked={withBump} onChange={(e) => setWithBump(e.target.checked)} />
@@ -366,7 +442,9 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
       <p className="store-hint">{s.summary.deliveryNote}</p>
 
       <div className="store-cta" data-sticky={stickyCta ? "true" : undefined}>
-        <button type="submit" className="store-btn store-btn-block">{s.submit}</button>
+        {quote && <p>{s.checkout.total} <bdi>{formatCurrency(quote.total, unitLabel)}</bdi></p>}
+        <p role="status">{message}</p>
+        <button type="submit" disabled={busy || (!!quote && !quoteReady)} className="store-btn store-btn-block">{busy ? s.checkout.sending : quote ? s.submit : s.checkout.review}</button>
         <p className="store-hint">{s.cod}</p>
       </div>
     </form>

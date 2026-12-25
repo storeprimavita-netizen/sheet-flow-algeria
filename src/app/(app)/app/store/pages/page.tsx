@@ -34,7 +34,7 @@ export default async function StorePagesPage() {
 
   const supabase = await createClient();
   const [{ data: pages, error: pagesError }, { data: products, error: productsError }] = await Promise.all([
-    supabase.from("store_pages").select("id, title, slug, status, product_id").eq("store_id", store.id).order("created_at", { ascending: false }),
+    supabase.from("store_pages").select("id, title, slug, status, product_id, kind").eq("store_id", store.id).order("created_at", { ascending: false }),
     supabase.from("products").select("id, name").order("name"),
   ]);
   if (pagesError || productsError) throw new Error(`store pages list: ${(pagesError ?? productsError)?.message}`);
@@ -50,9 +50,8 @@ export default async function StorePagesPage() {
           <p className="mb-3">{t("pages.emptyNoProducts")}</p>
           <ButtonLink href="/app/catalog/products/new">{t("pages.goProducts")}</ButtonLink>
         </Empty>
-      ) : free.length > 0 ? (
-        <CreatePageForm storeId={store.id} products={free} />
       ) : null}
+      <CreatePageForm storeId={store.id} products={free} />
 
       {(pages ?? []).length === 0 ? (
         (products ?? []).length > 0 ? <Empty>{t("pages.empty")}</Empty> : null
@@ -77,7 +76,7 @@ export default async function StorePagesPage() {
                     </Link>
                   </td>
                   <td className="num" dir="ltr">
-                    /s/{store.slug}/{p.slug}
+                    /s/{store.slug}/{p.kind==="content"?"policies/":""}{p.slug}
                   </td>
                   <td>{p.product_id ? (byId.get(p.product_id) ?? "—") : <span className="text-muted-foreground">{t("pages.notLinked")}</span>}</td>
                   <td>

@@ -1,3 +1,4 @@
+import { orderMerchandise } from "@/lib/pricing-order";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -49,7 +50,7 @@ export default async function CustomerDetailPage({
     supabase.from("wilayas").select("code, name").order("code"),
     supabase
       .from("orders")
-      .select("id, order_seq, quantity, sale_price, confirmation_status, delivery_status, placed_at, product:products(name)")
+      .select("id, order_seq, quantity, sale_price, exact_merchandise, confirmation_status, delivery_status, placed_at, product:products(name)")
       .eq("customer_id", id)
       .order("placed_at", { ascending: false }),
     getSetting(profile.workspaceId, "risk_weights"),
@@ -155,7 +156,7 @@ export default async function CustomerDetailPage({
                         </Link>
                       </td>
                       <td className="text-muted-foreground">{o.product?.name ?? "—"}</td>
-                      <td className="num">{formatCurrency((o.sale_price ?? 0) * o.quantity)}</td>
+                      <td className="num">{formatCurrency(orderMerchandise(o))}</td>
                       <td>
                         <StatusPill kind={s.kind} status={s.key} size="sm" />
                       </td>

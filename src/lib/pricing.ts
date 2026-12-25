@@ -5,6 +5,11 @@
  */
 
 /** Raw P&L lines returned by `pnl_summary()` / `dashboard_stats().pnl`. */
+/** Existing single-product COD contract used by carrier dispatch. */
+export function orderCodDzd(unitPrice: number, quantity: number, deliveryFee: number): number {
+  return unitPrice * quantity + deliveryFee;
+}
+
 export type PnlLines = {
   period_from: string;
   period_to: string;

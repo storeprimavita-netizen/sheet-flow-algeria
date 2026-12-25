@@ -78,7 +78,7 @@ async function zrFetch<T>(creds: ZRCredentials, path: string, init: RequestInit 
     },
   });
   let res = await doFetch();
-  if (res.status === 429) { // ponytail: one backoff retry; cron is sequential and capped
+  if (res.status === 429 && !(path === "/parcels" && init.method === "POST")) { // Never replay parcel creation.
     await new Promise((r) => setTimeout(r, 1500));
     res = await doFetch();
   }
@@ -144,6 +144,7 @@ export type CreateParcelInput = {
   productName: string;
   quantity: number;
   unitPrice: number;
+  orderedProducts?: {productName:string;unitPrice:number;quantity:number}[];
   description: string;
   amount: number;
   /** our order id — lets us find the ZR parcel from our side without another lookup */
@@ -168,7 +169,7 @@ export async function createZRParcel(creds: ZRCredentials, input: CreateParcelIn
         districtTerritoryId: input.districtTerritoryId,
         street: input.street ?? undefined,
       },
-      orderedProducts: [
+      orderedProducts: input.orderedProducts?.map(item => ({...item,stockType:"none"})) ?? [
         {
           productName: input.productName,
           unitPrice: input.unitPrice,

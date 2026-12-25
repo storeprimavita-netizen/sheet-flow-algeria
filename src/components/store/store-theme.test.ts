@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { config } from "@/proxy";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
@@ -80,9 +82,19 @@ describe("store-contrast", () => {
 // ---- proxy matcher ------------------------------------------------------------------------
 describe("proxy matcher", () => {
   test("proxy /s/x/y skipped vs /app/settings refreshed", async () => {
-    const { config } = await import("@/proxy");
+
     const re = new RegExp(`^${config.matcher[0]}$`);
     for (const p of ["/s", "/s/x/y", "/s/x"]) expect(re.test(p), p).toBe(false);
     for (const p of ["/app/settings", "/settings", "/app/dashboard", "/login", "/sx"]) expect(re.test(p), p).toBe(true);
+  });
+
+  test("proxy matcher skips webhooks only", async () => {
+
+
+    const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url });
+    // Slash forms test the matcher only: Next answers them with a 308 before routing.
+    const hooks = ["shopify", "lightfunnel", "zrexpress"].flatMap((n) => [`/api/webhooks/${n}`, `/api/webhooks/${n}/`]);
+    for (const p of [...hooks, "/api/webhooks", "/s/x/y", "/_next/static/chunks/a.js", "/_next/image"]) expect(matches(p), p).toBe(false);
+    for (const p of ["/api/webhooks-extra", "/api/cron/zr-sync", "/app/statistics", "/login"]) expect(matches(p), p).toBe(true);
   });
 });

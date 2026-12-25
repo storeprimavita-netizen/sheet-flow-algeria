@@ -14,7 +14,7 @@ import { Swatch } from "./swatch";
 
 import { st } from "./t";
 
-function BlockView({ block }: { block: Block }) {
+export function BlockView({ block }: { block: Block }) {
   switch (block.type) {
     case "heading":
       return <h2>{block.text}</h2>;
@@ -53,7 +53,7 @@ export function ProductView({ dto, orderSlot }: { dto: PublicProductPage; orderS
   const hasReviews = dto.page.blocks.some((b) => b.type === "reviews");
   const sizeguide = dto.page.blocks.find((b) => b.type === "sizeguide");
   return (
-    <StoreShell store={dto.store}>
+    <StoreShell store={dto.store} home={`/s/${dto.store.slug}`}>
         <nav className="store-crumbs" aria-label="breadcrumb">
           <ol>
             <li><bdi>{dto.store.name}</bdi></li>

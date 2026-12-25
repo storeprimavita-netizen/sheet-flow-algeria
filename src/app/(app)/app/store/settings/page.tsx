@@ -15,7 +15,7 @@ export default async function StoreSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <PageHeader title={t("settings.title")} subtitle={t("settings.purpose")} />
+        <PageHeader title={t("settings.title")} subtitle={t("settings.purpose")}>{store && <ButtonLink href="/app/store/settings/domains" variant="outline">{t("domains.title")}</ButtonLink>}</PageHeader>
       </div>
       {!store ? (
         <Empty>

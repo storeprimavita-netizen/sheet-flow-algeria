@@ -2,6 +2,17 @@
    Tokens live in theme.css (identical to the luxe-modesty-store-theme skill). */
 @import "./theme.css";
 
+.store-native { padding-block: var(--space-6); font-family: system-ui, sans-serif; }
+.store-native .store-form { margin-inline: auto; max-inline-size: 40rem; display: grid; gap: var(--space-4); }
+.store-native form, .store-native label { display: grid; gap: var(--space-2); }
+.store-native form { gap: var(--space-4); }
+.store-native :where(select,input:not([type="hidden"]),button) {
+  inline-size: 100%; min-block-size: var(--tap); padding: var(--space-2) var(--space-3); font: inherit;
+  color: var(--ink); background: var(--surface-100); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+}
+.store-native button { color: var(--on-brand); background: var(--brand-fill); cursor: pointer; }
+.store-native :is(a,input,select,button):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
 /* Reset, scoped to .store-root (zero specificity) so the admin preview inside the app is never affected. */
 html { -webkit-text-size-adjust: 100%; }
 :where(.store-root), :where(.store-root) *, :where(.store-root) *::before, :where(.store-root) *::after { box-sizing: border-box; }

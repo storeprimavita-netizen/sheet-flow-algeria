@@ -42,7 +42,7 @@ assets) and the Meta ids of K-1 entered in Settings.
 
 | ID | Task | Spec | Risk | Surface | M | Lane | Deps | Status |
 |---|---|---|---|---|---|---|---|---|
-| STORE-4 | Order submit endpoint (server pricing, idempotency, rate limit, bot guard) + thank-you page | STORE | H | ui,sec | M | store | STORE-3, STORE-3-F, P1-7 | todo |
+| STORE-4 | Order submit endpoint (server pricing, idempotency, rate limit, bot guard) + thank-you page | STORE | H | ui,sec | M | store | STORE-3, STORE-3-F, P1-7 | claimed:codex — local acceptance evidence in COMPLETION_TRACKER; production prerequisites open |
 | TRACK-1 | Tracking config + browser pixels + event-id rule | TRACK | H | sec | M | track | STORE-4 | todo |
 | TRACK-2 | `order_tracking` capture + outbox + Meta sender (fixtures) | TRACK | H | sec | M | track | TRACK-1 | todo |
 | TRACK-3 | Lifecycle events: confirmed / delivered / returned | TRACK | H | sec | – | track | TRACK-2 | todo |
@@ -197,6 +197,7 @@ pick rule is unchanged (first eligible `todo`, top to bottom).
 | STATS-4 | Time (weekday / hour) and product × wilaya cuts on Statistics, from the SQL already shipped — no database change (D108); the call metrics moved to STATS-5 | STATS | L | ui | – | stats | STATS-3 | blocked:two sessions in a row changed nothing — look at v3-STATS-4 |
 | STATS-5 | Call metrics on Statistics (D108, split from STATS-4): time to first call vs confirmation rate, attempts needed to confirm, confirmation rate by attempt number — new SQL on the D46 order set with matching drills; orders with no recorded call counted apart as "not recorded", never estimated, no backfill | STATS | H | ui | M | stats | STATS-4, CONF-4 | todo |
 | CARRIER-1 | Carrier interface + `shipments` (extract from ZR when carrier #2 starts) | CARRIER | H | sec | M | orders | P1-7 | todo |
+| DZSHIP-1 | DZShip carrier adapter and order lifecycle integration against its official OpenAPI; preserve ZR and D28 rules | CARRIER | H | ui,sec | M | orders | CARRIER-1 | todo |
 | CARRIER-2 | Yalidine adapter | CARRIER | H | sec | – | orders | CARRIER-1, C-1 | todo |
 | CARRIER-3 | Routing: default carrier per wilaya, then success-rate suggestion | CARRIER | L | ui | M | orders | CARRIER-2, STATS-2 | todo |
 
