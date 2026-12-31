@@ -56,3 +56,12 @@ recommended answer, the others were already applied by default and are confirmed
   - Q-14 offers never include free delivery for now (D60) · Q-15 an offer for N pieces accepts mixed sizes (D61) · Q-16 the store follows the phone's dark mode (D61) · Q-25 reviews are recorded by the admin, no public form.
   - Q-17 syncing delivery fees from ZR never switches a wilaya on; a 0 price means no price (D62) · Q-19 the Statistics page is for admins only (D64) · Q-20 unfinished files from a cut-off run are never saved on the shared branch (D65; `scripts/night.sh` now sets them aside or refuses to start) · Q-29 agents do not get the Tasks, Meetings and Rules pages; My day shows their own tasks read-only (D86).
   - Q-18, Q-21, Q-27, Q-28 "one more review round or merge?" → settled for good by D89 and D90: at most two review rounds; with nothing serious open the task is merged and its open points go to one follow-up row (D63, D66, D79, D82–D85, D87, D92–D94).
+
+## Completion inputs still reserved to the owner (2026-12-31)
+
+- COMPLETION-COUPON-RULES — STORE-5: approve quantity-offer stacking/base, percentage rounding and valid net charge, redemption limits/cancellation treatment, and later basket requotes. D28 prevents inventing customer charges or revenue behavior. Discount activation waits; protection and checkout management continue independently.
+- COMPLETION-CAPTURE-RETENTION — STORE-5/SRC-1: approve pre-submit personal-data capture, disclosure, visit lifetime and raw attribution/checkout retention or purge policy. No arbitrary deletion period or automatic purge is implemented. Submitted blocked-attempt recording is already required by D80; it remains admin-only.
+- SRC-COST-SPLIT — approve a measured spend dimension or allocation rule for per-channel cost per delivered. Existing product/day spend does not identify channels. Counts and nonmonetary rates can proceed without allocating money.
+- TRACK-PROFIT-VALUE — identify the approved pricing source and rule for optional expected-profit tracking. Saved total-value DZD tracking continues with its verified lifecycle; no profit formula is invented.
+
+These inputs block only dependent acceptance criteria. No external message was sent and independent implementation continues.
