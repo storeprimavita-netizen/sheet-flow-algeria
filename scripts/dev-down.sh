@@ -6,6 +6,14 @@
 # Start again with scripts/dev-up.sh.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if [ "${1:-}" = "--all" ]; then
+      exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-windows.ps1 -Mode down -All
+    fi
+    exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-windows.ps1 -Mode down
+    ;;
+esac
 . scripts/dev-lib.sh
 port=${APP_PORT:-$(saved_port || echo 3000)}
 # stop only THIS folder's server: another project or a Docker container on the port is left alone

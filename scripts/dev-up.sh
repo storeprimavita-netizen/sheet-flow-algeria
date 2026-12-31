@@ -8,6 +8,14 @@
 # Local only: never touches the remote Supabase project.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if [ "${1:-}" = "--no-app" ]; then
+      exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-windows.ps1 -Mode up -NoApp
+    fi
+    exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-windows.ps1 -Mode up
+    ;;
+esac
 logdir=${TMPDIR:-/tmp}; logdir=${logdir%/}
 . scripts/dev-lib.sh
 ok=0

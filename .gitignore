@@ -69,3 +69,5 @@ kimi*
 # port the dev server of this folder runs on (scripts/dev-up.sh)
 /.dev-port
 /.no-claude-review
+
+.dev-windows-state.json
