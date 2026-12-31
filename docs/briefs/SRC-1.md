@@ -1,8 +1,8 @@
 # SRC-1 — first-landing channel attribution
 
-Risk high, UI/security, orders/store/statistics. Status: NOT STARTED implementation; source audit only. Authority: D71, GROW section1, STORE-4 and D4/D28/D46. Migration138 is tentative and must be confirmed by the coordinator before writing SQL.
+Risk high, UI/security, orders/store/statistics. Status: PARTIALLY COMPLETE; only the pure resolver/contracts are implemented in the current slice. Authority: D71, GROW section1, STORE-4 and D4/D28/D46. Migration138 is reserved after Shield137 stabilizes; no SRC SQL is written yet.
 
-## Observed implementation gaps
+## Observed implementation gaps at the initial audit
 
 1. orders has technical source only. There is no orders.channel, channel schema, resolver, first-landing cookie or campaign snapshot. A targeted src search found no fbclid, ttclid, gclid, gbraid, ScCid, UTM or landing-referrer capture. Existing HTTP referrer policy headers are unrelated to attribution.
 2. src/lib/store/checkout-http.ts accepts a strict buyer schema and passes only a consent-bound Meta snapshot to submit_store_checkout. src/lib/store/native-checkout.ts forwards the same transactional handler with consent=false. Preserve both, request fingerprints, uncertain-result recovery and receipts. Attribution must be written in the same transaction as the one order and must not change on replay.
@@ -38,3 +38,11 @@ Risk high, UI/security, orders/store/statistics. Status: NOT STARTED implementat
 - Actual database atomic rollback, one order under retries/concurrency, immutable original attribution, historical unknown handling, admin/agent/anonymous/foreign RLS and IDOR, manual picker validation and unchanged role rights. Re-run existing checkout recovery, Meta identity/value/consent and shipping regressions.
 - SQL D46 boundary/exclusion/duplicate/swap fixtures, no-denominator behavior, exact channel drill sets, agent monetary denial and unchanged total KPI/P&L results. Record EXPLAIN/index evidence for new filtered paths.
 - Browser table/board filters/grouping/export/detail and manual creation, Legacy imports keyboard behavior, both themes, EN/AR,390/1280. Run migration replay, generated-type parity and unrestricted gate before any completion claim.
+
+## Resolver slice evidence
+
+src/lib/channels.ts now supplies the nine D71 values, strict channel validation, bounded same-origin/store public-route normalization, a fixed-precedence resolver and a versioned backend first-touch snapshot/decision contract. No route, cookie, database, checkout, CAPI, permission or UI implementation changed in this slice. A valid observed empty landing resolves Direct; missing/invalid context remains unrecorded. Browser context never resolves Manual. An unknown nonempty UTM source is Other site rather than a guessed recognized network.
+
+Normalization removes fragments, unrelated query parameters and referrer path/query. Campaign and opaque click values remain bounded, potentially sensitive context for eventual admin-only storage; this code does not persist them. Exact known domains/subdomains prevent facebook.com.attacker.invalid and google.evil impersonation. Alias lookup uses own properties, preventing constructor/__proto__ values from returning inherited objects. Conflicting repeated campaign/click parameters fail closed. A first-touch choice preserves its original snapshot regardless of later claimed time and refuses mismatched workspace/store/session scope. The future database operation still needs atomic acquisition; this pure helper does not claim concurrency enforcement.
+
+PASS:42 unit vectors in channels.test.ts (469ms overall in the focused run). The latest integrated TypeScript check passed with exit0. The final integrated gate remains coordinator evidence. Next step is to agree one optional trusted attribution context hook with Shield137's private checkout_sessions foundation, then implement capture/persistence under138. Public GET must remain cookie-free; raw-IP security context is separate from marketing fields and is never copied to an ad payload by this contract. Per-channel cost allocation remains BLOCKED as described above.
