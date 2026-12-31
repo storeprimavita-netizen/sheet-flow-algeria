@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { Role } from "@/lib/roles";
 import { adminEvent, notificationMessage, personalEvent, type NotificationEvent } from "@/lib/notification-message";
 
 export const newNtfyTopic=()=>randomBytes(32).toString("base64url");
@@ -24,17 +25,18 @@ export function approvedNtfyServer(value:string) {
 }
 
 /** Called once per leased delivery. The worker owns backoff and durable attempt accounting. */
-export async function deliverNotification(destination:NotificationDestination, event:NotificationEvent, locale:"ar"|"en", fetcher:typeof fetch=fetch):Promise<DeliveryResult> {
+export async function deliverNotification(destination:NotificationDestination, event:NotificationEvent, locale:"ar"|"en", fetcher:typeof fetch=fetch,role:Role="admin"):Promise<DeliveryResult> {
   if(process.env.NODE_ENV!=="production" || process.env.VERCEL_ENV!=="production") return {status:"disabled"};
   const parsed=z.union([telegram,ntfy]).safeParse(destination);
   const item=(destination.channel==="ntfy"?adminEvent:z.union([personalEvent,adminEvent])).safeParse(event);
   if(!parsed.success||!item.success) return {status:"invalid"};
+  if(role!=="admin"&&!personalEvent.safeParse(event).success) return {status:"invalid"};
   const target=parsed.data;
   if(target.channel==="ntfy" && !approvedNtfyServer(target.server)) return {status:"invalid"};
   let app:URL;
   try {app=new URL(process.env.APP_URL??"");} catch {return {status:"invalid"};}
   if(app.protocol!=="https:" || app.username || app.password) return {status:"invalid"};
-  const {title,body,link}=notificationMessage(item.data,locale);
+  const {title,body,link}=notificationMessage(item.data,locale,role);
   const click=new URL(link,app.origin).href;
   const headers:Record<string,string>={"Content-Type":"application/json"};
   if(target.channel==="ntfy" && target.token) headers.Authorization="Bearer "+target.token;

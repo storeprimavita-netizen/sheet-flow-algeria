@@ -55,7 +55,9 @@ export async function createView(input: unknown): Promise<ViewResult> {
   if (!user || !profile) return { ok: false, error: "forbidden" };
   const { name, emoji, scope, shared, layout } = parsed.data;
   if (shared && profile.role !== "admin") return { ok: false, error: "forbidden" };
-  const config = parseViewConfig(parsed.data.config) as NonNullable<Json>;
+  const parsedConfig = parseViewConfig(parsed.data.config);
+  if (parsedConfig.queue_slice && scope !== "confirmation") return { ok: false, error: "invalid" };
+  const config = parsedConfig as NonNullable<Json>;
 
   let count = supabase.from("order_views").select("position", { count: "exact" }).eq("scope", scope);
   count = shared ? count.is("owner_id", null) : count.eq("owner_id", user.id);
@@ -85,8 +87,14 @@ export async function createView(input: unknown): Promise<ViewResult> {
 /** Exactly one row must change: RLS turns a forbidden write into 0 rows, not an error. */
 async function updateOne(id: string, patch: TablesUpdate<"order_views">): Promise<ViewResult> {
   if (!idSchema.safeParse(id).success) return { ok: false, error: "invalid" };
-  const { supabase, user } = await who();
+  const { supabase, user, profile } = await who();
   if (!user) return { ok: false, error: "forbidden" };
+  if (patch.config && parseViewConfig(patch.config).queue_slice) {
+    const current = await supabase.from("order_views").select("scope")
+      .eq("id", id).eq("workspace_id", profile?.workspaceId ?? "").maybeSingle();
+    if (current.error || !current.data) return { ok: false, error: "notFound" };
+    if (current.data.scope !== "confirmation") return { ok: false, error: "invalid" };
+  }
   const { data, error } = await supabase.from("order_views").update(patch).eq("id", id).select("id");
   if (error) return fail(error);
   if (data?.length !== 1) return { ok: false, error: "notFound" };

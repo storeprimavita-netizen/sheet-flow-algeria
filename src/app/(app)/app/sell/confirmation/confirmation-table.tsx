@@ -12,6 +12,7 @@ import type { ScoreSummary } from "./_lib/customer-score";
 import { DataTable } from "@/components/data-table/data-table";
 import type { Column } from "@/components/data-table/types";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCallback } from "./_lib/callback";
 import { NewOrdersPill } from "./new-orders-pill";
 import { ConfirmationSheet } from "./confirmation-sheet";
 import { OrderNo } from "@/components/order-no";
@@ -29,6 +30,8 @@ export type ConfRow = {
   confirmation_status: string;
   confirmation_comment: string | null;
   confirmation_attempts: number;
+  callback_at?: string | null;
+  callbackEligible?: boolean;
   commune: string | null;
   placed_at: string | null;
   is_duplicate_suspect: boolean;
@@ -93,6 +96,7 @@ export function ConfirmationTable({ rows, scoreScope }: { rows: ConfRow[]; score
       cell: (r) => <StatusPill kind="confirmation" status={r.confirmation_status} size="sm" />,
     },
     { id: "placed_at", header: t("fields.placed_at"), cell: (r) => formatDate(r.placed_at) },
+    { id: "callback_at", header: t("callback.title"), cell: (r) => r.callback_at ? <time dateTime={r.callback_at}>{formatCallback(r.callback_at)}</time> : "—" },
   ];
 
   return (

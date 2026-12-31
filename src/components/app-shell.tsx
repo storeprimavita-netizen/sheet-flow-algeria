@@ -14,6 +14,7 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { SignOutButton } from "@/components/sign-out-button";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notification-bell";
 import { Breadcrumbs, CrumbProvider } from "@/components/breadcrumbs";
 import { NavCountsProvider } from "@/components/nav-counts";
 import { MobileBottomBar } from "@/components/mobile-bottom-bar";
@@ -423,6 +424,7 @@ export function AppShell({
               </Button>
             </CommandPalette>
             <Breadcrumbs />
+            <NotificationBell />
             <div className="ms-auto hidden sm:block md:hidden">{brand}</div>
           </header>
           <main className="flex-1 p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-8">{children}</main>

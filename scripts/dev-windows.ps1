@@ -1,6 +1,7 @@
 param(
   [ValidateSet('up','down','watch')][string]$Mode = 'up',
   [switch]$NoApp,
+  [switch]$Production,
   [switch]$All,
   [int]$Port = 0
 )
@@ -141,8 +142,16 @@ Write-Output 'UP    supabase  http://127.0.0.1:54321'
 Write-Output 'OK    .env.local'
 if ($NoApp) { exit 0 }
 $saved = Current-Server
+$requestedMode = if ($Production) { 'start' } else { 'dev' }
+if ($Production -and !(Test-Path -LiteralPath (Join-Path $projectRoot '.next/BUILD_ID'))) {
+  throw 'Run the production build before starting build-serving mode'
+}
+if ($saved) {
+  $savedMode = if ($saved.Mode) { $saved.Mode } else { 'dev' }
+  if ($savedMode -ne $requestedMode) { throw 'Stop the owned server with scripts/dev-down.sh before changing its mode' }
+}
 if (!$saved) {
-  if (Cache-Oversized) { Clear-Cache }
+  if (!$Production -and (Cache-Oversized)) { Clear-Cache }
   $ports = 3000..3009
   if ($Port -gt 0) { $ports = @($Port) }
   elseif ($env:APP_PORT) { $ports = @([int]$env:APP_PORT) }
@@ -152,8 +161,15 @@ if (!$saved) {
   }
   if (!$chosen) { throw 'No free app port in the requested range' }
   $node = (Get-Command node.exe).Source
+  if ($Production) {
+    $env:APP_URL = 'http://localhost:' + $chosen
+    # Build-serving is still a local verification environment. It cannot enable
+    # real integration delivery by inheriting hosting activation flags.
+    $env:VERCEL_ENV = 'development'
+    Remove-Item Env:VERCEL -ErrorAction SilentlyContinue
+  }
   $next = Join-Path $projectRoot 'node_modules/next/dist/bin/next'
-  $arguments = @(('"' + $next + '"'),'dev','--hostname','127.0.0.1','-p',[string]$chosen)
+  $arguments = @(('"' + $next + '"'),$requestedMode,'--hostname','127.0.0.1','-p',[string]$chosen)
   $started = Start-Process -FilePath $node -ArgumentList $arguments -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logRoot 'app.log') -RedirectStandardError (Join-Path $logRoot 'app-error.log')
   $ready = $false
   for ($attempt = 0; $attempt -lt 45; $attempt++) {
@@ -162,7 +178,7 @@ if (!$saved) {
     $process = Owned-Process $owner
     if (!$process) { continue }
     try {
-      $response = Invoke-WebRequest -Uri ("http://127.0.0.1:" + $chosen + "/login") -UseBasicParsing -TimeoutSec 5
+      $response = Invoke-WebRequest -Uri ("http://localhost:" + $chosen + "/login") -UseBasicParsing -TimeoutSec 5
       if ($response.StatusCode -eq 200) { $ready = $true; break }
     } catch { }
   }
@@ -171,7 +187,7 @@ if (!$saved) {
     if ($process) { Stop-Process -Id $started.Id -ErrorAction SilentlyContinue }
     throw 'App startup failed; inspect the local app log'
   }
-  $saved = [PSCustomObject]@{ Root = $projectRoot; Pid = $process.ProcessId; Created = $process.CreationDate.ToUniversalTime().Ticks; Port = $chosen }
+  $saved = [PSCustomObject]@{ Root = $projectRoot; Pid = $process.ProcessId; Created = $process.CreationDate.ToUniversalTime().Ticks; Port = $chosen; Mode = $requestedMode }
   $saved | ConvertTo-Json | Set-Content -LiteralPath $statePath -Encoding UTF8
 }
 Start-Watchdog $saved

@@ -12,9 +12,12 @@ export async function otherWorkspaceAdmin(svc: SupabaseClient, url: string, anon
     throw created.error;
   }
   const dispose = async () => {
-    await svc.auth.admin.deleteUser(created.data.user.id);
     const { error } = await deleteWorkspaces(svc, [workspace.data.id]);
     if (error) throw error;
+    // Remove owned records before the identity: tasks reference their creator
+    // and assignee, so deleting auth first can fail and silently leak a user.
+    const removed = await svc.auth.admin.deleteUser(created.data.user.id);
+    if (removed.error) throw removed.error;
   };
   try {
     const { error } = await svc.from("profiles").update({ workspace_id: workspace.data.id, role: "admin", is_active: true }).eq("user_id", created.data.user.id);

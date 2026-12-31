@@ -8,6 +8,7 @@ import { StatusPill } from "@/components/status-pill";
 import { formatDateTime } from "@/lib/format";
 import { TRACKING_STATUS } from "@/lib/statuses";
 import { getEventDiagnostics } from "./data";
+import { RetryEventButton } from "./retry-button";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -54,7 +55,7 @@ export default async function TrackingEventsPage({ searchParams }: Props) {
           <table className="w-full text-start text-sm">
             <caption className="sr-only">{t("title")}</caption>
             <thead className="sticky top-0 bg-surface-100">
-              <tr>{["event", "store", "state", "attempts", "time", "next", "sent"].map(label => (
+              <tr>{["event", "store", "state", "attempts", "signals", "time", "next", "sent", "actions"].map(label => (
                 <th key={label} scope="col" className="whitespace-nowrap p-3 text-start font-medium">{t(label)}</th>
               ))}</tr>
             </thead>
@@ -68,10 +69,27 @@ export default async function TrackingEventsPage({ searchParams }: Props) {
                   </th>
                   <td className="p-3">{names.get(row.store_id)}</td>
                   <td className="p-3"><StatusPill kind="tracking" status={row.status} /></td>
-                  <td className="num p-3">{row.attempts}</td>
+                  <td className="p-3">
+                    <p className="num">{row.attempts}</p>
+                    <details className="mt-2 min-w-44 text-xs">
+                      <summary className="cursor-pointer">{t("history")}</summary>
+                      <ol className="mt-2 space-y-2">
+                        {data.history.filter(attempt => attempt.event_id === row.id).map(attempt => (
+                          <li key={attempt.attempt}>
+                            <span className="num">{attempt.attempt}</span>{" · "}
+                            {t("deliveryOutcome." + attempt.outcome)}
+                            <p className="whitespace-nowrap text-muted-foreground">{formatDateTime(attempt.started_at)}</p>
+                          </li>
+                        ))}
+                      </ol>
+                      {!data.history.some(attempt => attempt.event_id === row.id) && <p>{t("historyEmpty")}</p>}
+                    </details>
+                  </td>
+                  <td className="p-3">{(row.match_signals ?? []).map(signal => t("signal." + signal)).join(", ") || "—"}</td>
                   <td className="whitespace-nowrap p-3">{formatDateTime(row.event_time)}</td>
                   <td className="whitespace-nowrap p-3">{row.status === "pending" ? formatDateTime(row.next_attempt_at) : "—"}</td>
                   <td className="whitespace-nowrap p-3">{formatDateTime(row.sent_at)}</td>
+                  <td className="p-3">{row.status === "failed" && row.attempts < 10 ? <RetryEventButton id={row.id} updatedAt={row.updated_at} /> : "—"}</td>
                 </tr>
               ))}
             </tbody>

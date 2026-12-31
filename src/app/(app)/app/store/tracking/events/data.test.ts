@@ -38,11 +38,17 @@ test("events are scoped and pagination retains an extra row only as the next-pag
   stores.order.mockReturnValueOnce(stores).mockResolvedValueOnce({ data: [{ id: "mine", name: "Mine" }], error: null });
   const events = { eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range: vi.fn() };
   events.range.mockResolvedValue({ data: Array.from({ length: 51 }, (_, id) => ({ id })), error: null });
-  mocks.from.mockImplementation((table: string) => ({ select: () => table === "stores" ? stores : events }));
+  const history = { eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockResolvedValue({ data: [], error: null }) };
+  mocks.from.mockImplementation((table: string) => ({ select: () =>
+    table === "stores" ? stores : table === "tracking_events" ? events : history }));
   const result = await getEventDiagnostics({ page: "2", status: "failed" });
   expect(events.eq).toHaveBeenCalledWith("workspace_id", "workspace");
   expect(events.eq).toHaveBeenCalledWith("status", "failed");
   expect(events.range).toHaveBeenCalledWith(50, 100);
   expect(result.rows).toHaveLength(50);
   expect(result.hasMore).toBe(true);
+  expect(history.eq).toHaveBeenCalledWith("workspace_id", "workspace");
+  expect(history.in.mock.calls[0][1]).toHaveLength(50);
+  expect(result.history).toEqual([]);
 });

@@ -5,17 +5,20 @@ import { formatCurrency } from "@/lib/format";
 import { StoreShell } from "./chrome";
 import { StorePhoto } from "./photo";
 import { st } from "./t";
+import { PublicClarity } from "./public-clarity";
 
 export async function StoreDirectory({
   slug,
   page,
   q = "",
+  directory: initial,
 }: {
   slug: string;
   page: number;
   q?: string;
+  directory?: NonNullable<Awaited<ReturnType<typeof getStoreDirectory>>>;
 }) {
-  const directory = await getStoreDirectory(slug, page, q);
+  const directory = initial ?? await getStoreDirectory(slug, page, q);
   if (!directory) notFound();
   const { store, cards, policies, hasMore } = directory;
   const home = "/s/" + slug,
@@ -25,6 +28,7 @@ export async function StoreDirectory({
       <section className="store-related">
         <h1 className="store-title">{st("collectionTitle")}</h1>
         <form
+          data-clarity-mask="true"
           role="search"
           action={collection}
           method="get"
@@ -112,6 +116,7 @@ export async function StoreDirectory({
           </ul>
         </section>
       )}
+      <PublicClarity store={slug} />
     </StoreShell>
   );
 }

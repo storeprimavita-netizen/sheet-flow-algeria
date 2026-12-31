@@ -1,5 +1,6 @@
 import { parseOrderSeqQuery } from "@/lib/order-search";
 import { cleanQuery, SORT_COLUMNS, type ViewConfig } from "@/lib/order-views";
+import { algiersDayBounds } from "../../confirmation/_lib/callback";
 
 /** The slice of the PostgREST builder this file uses (keeps the helper generic over select shapes). */
 type Filterable<Q> = {
@@ -51,3 +52,25 @@ export function orderSort(cfg: ViewConfig): { column: string; ascending: boolean
 
 /** Supabase returns at most this many rows when a page has no range. */
 export const ROW_LIMIT = 1000;
+
+type ConfirmationFilterable<Q> = Filterable<Q> & {
+  not(column: string, operator: string, value: null): Q;
+  is(column: string, value: null): Q;
+  lt(column: string, value: string): Q;
+};
+
+/** Only the Confirmation page opts into these slices. Embedded resources preserve RLS. */
+export function applyConfirmationSlice<Q extends ConfirmationFilterable<Q>>(query: Q, slice: ViewConfig["queue_slice"], now: Date): Q {
+  if (slice === "callbacks_due") return query
+    .in("confirmation_status", ["wait_for_confirmation", "no_answer", "closed_phone"])
+    .eq("delivery_status", "wait_for_deposit").not("callback_at", "is", null)
+    .lte("callback_at", now.toISOString()).is("zr", null);
+  if (slice === "confirmed_today") {
+    const day = algiersDayBounds(now);
+    return query.eq("confirmation_status", "confirmed").not("confirmed_history", "is", null)
+      .eq("confirmed_history.stage", "confirmation").eq("confirmed_history.to_status", "confirmed")
+      .not("confirmed_history.from_status", "is", null)
+      .gte("confirmed_history.created_at", day.start).lt("confirmed_history.created_at", day.end);
+  }
+  return query;
+}

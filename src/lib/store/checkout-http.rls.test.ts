@@ -33,8 +33,9 @@ describe.skipIf(!url||!service||!/^http:\/\/(localhost|127\.0\.0\.1):/.test(url)
   }),mode);
   test("a TLS-attested custom domain authorizes its own quote, submit and private receipt only",async()=>{
     const host=slug+".fixture.net";
+    vi.stubEnv("APP_URL","https://app.fixture.net");
     await db().from("store_domains").insert({store_id:storeId,workspace_id:workspace,hostname:host,
-      verified_at:new Date().toISOString(),tls_ready_at:new Date().toISOString()}).throwOnError();
+      verified_at:new Date().toISOString(),verified_expires_at:new Date(Date.now()+86400000).toISOString(),tls_ready_at:new Date().toISOString(),tls_expires_at:new Date(Date.now()+86400000).toISOString(),tls_status:"ready",active:true}).throwOnError();
     const input=selection();
     const postCustom=async(mode:"quote"|"submit",body:unknown,cookie="")=>{
       const target="https://"+host+"/api/store/order"+(mode==="quote"?"/quote":"");

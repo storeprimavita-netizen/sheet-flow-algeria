@@ -11,7 +11,7 @@ let views: unknown[] = [];
 function builder(table: string): Record<string, unknown> {
   const q: Record<string, unknown> = {};
   const log = table === "orders" ? calls : [];
-  for (const m of ["select", "eq", "in", "or", "gte", "lte", "neq", "order", "range", "is"]) {
+  for (const m of ["select", "eq", "in", "or", "gte", "lte", "neq", "order", "range", "is", "not", "lt", "limit"]) {
     q[m] = (...a: unknown[]) => (log.push(`${m}:${a.map((x) => (Array.isArray(x) ? x.join("|") : String(x))).join("=")}`), q);
   }
   q.then = (res: (v: unknown) => unknown) => res({ data: [], count: 0, error: null });
@@ -44,6 +44,36 @@ beforeEach(() => {
 });
 
 describe("order pages and views", () => {
+  test("callback due uses the same eligibility/read for table and board, with stable time and ID ordering", async () => {
+    views = [{ id: ADMIN_VIEW, name: "Callbacks due", emoji: null, scope: "confirmation", seed_key: "callbacks_due", shared: true, position: 3, layout: "table", config: { queue_slice: "callbacks_due" } }];
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-29T23:30:00Z"));
+    try {
+      await ConfirmationPage({ searchParams: Promise.resolve({ view: ADMIN_VIEW }) });
+      expect(calls).toContain("eq:delivery_status=wait_for_deposit");
+      expect(calls).toContain("is:zr=null");
+      expect(calls).toContain("not:callback_at=is=null");
+      expect(calls).toContain("lte:callback_at=2026-12-29T23:30:00.000Z");
+      expect(calls.findIndex(call => call.startsWith("order:callback_at="))).toBeLessThan(calls.findIndex(call => call.startsWith("order:id=")));
+      expect(calls.at(-1)).toBe("limit:1000");
+      const tableRead = [...calls]; calls.length = 0;
+      await ConfirmationPage({ searchParams: Promise.resolve({ view: ADMIN_VIEW, layout: "kanban" }) });
+      expect(calls).toEqual(tableRead);
+    } finally { vi.useRealTimers(); }
+  });
+  test("today confirmed replaces the actionable gate and applies one Algiers history existence filter", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-29T23:30:00Z"));
+    try {
+      await ConfirmationPage({ searchParams: Promise.resolve({ queue_slice: "confirmed_today" }) });
+      expect(calls).toContain("eq:confirmation_status=confirmed");
+      expect(calls).toContain("not:confirmed_history=is=null");
+      expect(calls).toContain("not:confirmed_history.from_status=is=null");
+      expect(calls).toContain("gte:confirmed_history.created_at=2026-12-29T23:00:00.000Z");
+      expect(calls).toContain("lt:confirmed_history.created_at=2026-12-30T23:00:00.000Z");
+      expect(calls.some(call => call.startsWith("in:confirmation_status="))).toBe(false);
+      expect(calls.filter(call => call.startsWith("select:") && call.includes("confirmed_history"))).toHaveLength(1);
+    } finally { vi.useRealTimers(); }
+  });
   test("Confirmation uses the seeded board and a URL table override without changing its orders query", async () => {
     views = [{
       id: ADMIN_VIEW, name: "Kanban by status", emoji: null, scope: "confirmation",
@@ -64,6 +94,14 @@ describe("order pages and views", () => {
     const board = await Page({ searchParams: Promise.resolve({ view: "kanban" }) });
     expect(hasType(board, "InvalidViewNotice")).toBe(false);
     expect(findProps(board, "OrderKanban")).toMatchObject({ scope: "shipping", isAdmin: false });
+  });
+  test("a confirmation-only queue slice cannot replace Shipping or All page boundaries", async () => {
+    await ShippingPage({ searchParams: Promise.resolve({ queue_slice: "confirmed_today" }) });
+    expect(calls).toContain("eq:confirmation_status=confirmed");
+    expect(calls.some(call => call.includes("confirmed_history") || call.includes("callback_at"))).toBe(false);
+    calls.length = 0;
+    await AllOrdersPage({ searchParams: Promise.resolve({ queue_slice: "callbacks_due" }) });
+    expect(calls.some(call => call.includes("confirmed_history") || call.includes("callback_at"))).toBe(false);
   });
 
   test("All board uses the same bounded page read as the table", async () => {

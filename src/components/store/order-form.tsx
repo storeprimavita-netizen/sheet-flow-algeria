@@ -240,7 +240,7 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
   };
 
   return (
-    <form ref={formRef} className="store-form" method="post" action={checkout ? `/s/${checkout.store}/${checkout.page}/order` : action} noValidate onSubmit={onSubmit} onBlur={onBlur} aria-labelledby="order-title">
+    <form ref={formRef} data-clarity-mask="true" className="store-form" method="post" action={checkout ? `/s/${checkout.store}/${checkout.page}/order` : action} noValidate onSubmit={onSubmit} onBlur={onBlur} aria-labelledby="order-title">
       <div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       <h2 id="order-title" className="store-form-title">{s.title}</h2>
       <p className="store-form-lead">{s.lead}</p>

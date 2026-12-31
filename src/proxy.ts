@@ -25,7 +25,12 @@ export async function proxy(request: NextRequest) {
   const raw = request.headers.get("host") ?? request.nextUrl.host;
   if (!/^(?:[a-zA-Z0-9.\-]+|\[::1\])(?::[0-9]{1,5})?$/.test(raw))
     return forbidden();
-  const host = new URL("https://" + raw).hostname;
+  let host: string;
+  try {
+    host = new URL("https://" + raw).hostname;
+  } catch {
+    return forbidden();
+  }
   const path = request.nextUrl.pathname;
   if (appHost(host)) {
     // Remove internal routing metadata even when a caller provides those headers.

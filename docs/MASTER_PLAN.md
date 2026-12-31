@@ -5,6 +5,8 @@ tracking + AI connector. Specs: `docs/specs/` (index in its README). Decisions:
 `docs/DECISIONS.md` (D15+ are v3). Loop: `.claude/loop.md`. Integration branch
 `v3`; every step is committed and pushed.
 
+Current owner-authorized completion work runs exclusively on `codex/completion-audit`, based at77e8e53. The active implementation set is STORE-6 (custom domains), TRACK-1/2/3/5 (configuration and diagnostics), NOTIF-1/2/3/4, CONF-4 and CLARITY-1. These tasks remain in progress until their brief acceptance is supported by the latest integrated gate, UI/security review and required external evidence. CARRIER-1/DZSHIP-1 retain their documented operational blockers. The original planning rows below are preserved; `docs/COMPLETION_TRACKER.md` and the corresponding completion briefs carry current, revision-scoped evidence. No row is promoted to done by historical pass counts.
+
 **How to read a row.** Status: `todo` · `claimed:<agent>` · `done` ·
 `blocked:<owner input id>`. Risk `H` = RLS/auth/migration/money/webhook/carrier/
 public form/tokens/MCP (needs `qa-reviewer`; and the live RLS suite whenever it

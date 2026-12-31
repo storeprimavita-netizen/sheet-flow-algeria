@@ -1,5 +1,9 @@
 # Project closure status
 
+Latest verified slice (2026-12-31): **two unrestricted gates PASS, each 1,650 passed / 13 skipped**. Independent fresh replay through **00136** passed 134 files and 59 actual database tests with ledger/type parity and no residual disposable identities. Seven local built-server HTTP checks passed twice, four development domain checks passed, and the authorized DZShip sandbox lifecycle passed. See [current acceptance](PRODUCT_COMPLETION_ACCEPTANCE.md) for per-feature status, exact limitations and the remaining roadmap. Full project and production status remain PARTIALLY COMPLETE / unverified.
+
+Latest continuation: base commit77e8e53 on codex/completion-audit now includes the prior work through00120. Additional domain, notification, tracking diagnostics/configuration, callback and analytics changes are being implemented and verified locally. Independent disposable replay through00131 passed129 migration files, exact ledger comparison, generated-type parity, two rollback SQL fixtures and catalog checks. The latest integrated gate had1,573 passing, six failures and11 skipped; TypeScript/build/security checks passed. All six failures were repaired and their focused91-test regression run passed. A new unrestricted gate after the later changes remains required. The historical rows below retain their original revision scope. Read the newest completion tracker and feature briefs before using an older status as current evidence.
+
 Local evidence is scoped to the audited revision on codex/completion-audit. The completion tracker records a full gate with 1,523 passing and seven skipped, plus a passing production build. This build did not deploy the project. Read the newest tracker entry for later gate counts.
 
 | Requirement | Status | Evidence and remaining work |

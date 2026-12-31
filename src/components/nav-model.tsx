@@ -1,5 +1,6 @@
 import {
   Star,
+  Radar,
   LayoutDashboard,
   ListChecks,
   PhoneCall,
@@ -98,7 +99,7 @@ export const GROUPS: NavGroup[] = [
       { key: "storeHub", href: "/app/store", icon: Store, adminOnly: true },
       { key: "storePages", href: "/app/store/pages", icon: FileText, adminOnly: true },
       { key: "storeReviews", href: "/app/store/reviews", icon: Star, adminOnly: true },
-      { key: "storeTracking", href: "/app/store/tracking", icon: BarChart3, adminOnly: true },
+      { key: "storeTracking", href: "/app/store/tracking", icon: Radar, adminOnly: true },
       { key: "storeSettings", href: "/app/store/settings", icon: SlidersHorizontal, adminOnly: true },
     ],
   },

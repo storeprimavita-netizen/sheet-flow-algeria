@@ -21,6 +21,7 @@ export type KanbanRow = {
   attempts?: number;
   total?: number;
   age?: string;
+  callbackAt?: string | null;
   score?: { value: number; reason?: string };
   customerRisk?: ScoreSummary | null;
   locked?: boolean;

@@ -30,6 +30,7 @@ export async function GET(req: Request): Promise<Response> {
   // shuffle so a slow/failing workspace can't permanently starve the later ones when maxDuration hits
   const order = [...(configs ?? [])].sort(() => Math.random() - 0.5);
   for (const { workspace_id: ws } of order) {
+    let workspaceFailed = 0;
     try {
       const creds = await getZRCredentials(admin, ws);
       const { data: rows } = await admin
@@ -57,6 +58,7 @@ export async function GET(req: Request): Promise<Response> {
             .eq("parcel_id", parcel_id);
           polled++;
         } catch {
+          workspaceFailed++;
           failed++; // one bad parcel must not stop the rest
           // bump anyway so a failing parcel rotates to the back instead of starving the others
           await admin
@@ -67,7 +69,11 @@ export async function GET(req: Request): Promise<Response> {
         }
       }
     } catch {
+      workspaceFailed++;
       failed++; // one bad workspace must not stop the others
+    }
+    if (workspaceFailed > 0) {
+      try { await admin.rpc("notify_carrier_sync_failure", { p_workspace: ws, p_count: workspaceFailed }); } catch { /* Notification outage must not interrupt carrier synchronization. */ }
     }
   }
   if (polled > 0) markStorePublicStale();

@@ -5,6 +5,7 @@ let role = "admin";
 let updateResult: Result;
 let insertResult: Result;
 let countResult: Result;
+let currentScope = "confirmation";
 const inserted: unknown[] = [];
 const updated: unknown[] = [];
 
@@ -17,6 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const q: Record<string, unknown> = {};
       for (const m of ["select", "eq", "is", "order", "limit"]) q[m] = () => q;
       q.then = (res: (v: Result) => unknown) => res(countResult);
+      q.maybeSingle = async () => ({ data: { scope: currentScope }, error: null });
       q.update = (patch: unknown) => {
         updated.push(patch);
         return { eq: () => ({ select: async () => updateResult }) };
@@ -38,6 +40,7 @@ const input = (over: Record<string, unknown> = {}) => ({ name: "Mine", scope: "a
 
 beforeEach(() => {
   role = "admin";
+  currentScope = "confirmation";
   inserted.length = 0;
   updated.length = 0;
   countResult = { data: [], error: null, count: 0 };
@@ -46,6 +49,17 @@ beforeEach(() => {
 });
 
 describe("view actions", () => {
+  test("confirmation slices cannot be created or saved into shipping/all scopes", async () => {
+    for (const scope of ["shipping", "all"]) {
+      expect(await createView(input({ scope, config: { queue_slice: "callbacks_due" } }))).toEqual({ ok: false, error: "invalid" });
+      currentScope = scope;
+      expect(await saveView(ID, { queue_slice: "confirmed_today" })).toEqual({ ok: false, error: "invalid" });
+    }
+    expect(inserted).toHaveLength(0); expect(updated).toHaveLength(0);
+    currentScope = "confirmation";
+    expect(await saveView(ID, { queue_slice: "confirmed_today", junk: "strip" })).toEqual({ ok: true, id: ID });
+    expect(updated).toEqual([{ config: { queue_slice: "confirmed_today" }, layout: undefined }]);
+  });
   test("create stores owner/workspace server-side and a sanitized config", async () => {
     expect(await createView(input())).toEqual({ ok: true, id: ID });
     expect(inserted[0]).toMatchObject({ workspace_id: "ws-1", owner_id: "u1", config: { duplicates: "1" } });

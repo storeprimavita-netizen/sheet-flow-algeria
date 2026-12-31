@@ -1,0 +1,11 @@
+# Independent replay through 00136
+
+PASS locally on 2026-12-31. The official Supabase CLI3.5 project `audit-4a85349c9117` used an empty disposable database and distinct ports. It applied134 migration files through 00136_legacy_domain_proof_expiry.sql. Filename versions matched the migration ledger, and official fresh schema types matched the generated application types.
+
+Both rollback-only checkout/fulfilment SQL fixtures passed. Ten actual database suites passed 59 tests, zero skipped, in 10.29s. They covered callbacks and queue slices, saved-view scope, task comments, identity cleanup, notifications, Meta configuration/retry/history, domains, analytics and status labels. Final catalog checks confirmed zero remaining fixture workspaces or auth users, public-table RLS enablement and explicit pg_temp search paths for public definer functions. Official cleanup removed only the unique disposable project. The original local stack remained running.
+
+The first00136 integration attempt passed all59 test bodies but failed callback fixture teardown. Strict identity deletion exposed restrictive assignment foreign keys to member fixtures moved into the owner's workspace. Cleanup now removes the exact owning workspace and its orders before those member identities; callback and cleanup regressions then passed 10/10. No assertion, timeout, worker limit or database protection was weakened. The repeated independent replay passed the complete integration and cleanup phases.
+
+An earlier independent review reproduced a legacy domain availability defect with rollback-only SQL: NULL-expiry verified claims retained hostname uniqueness indefinitely. Migration 00136 derives expiry from the actual verified timestamp under the existing thirty-day policy, deactivates legacy claims and handles NULL-expiry compatibility during proof reconciliation. It grants no fresh DNS proof, TLS readiness or activation. The unchanged legacy regression and combined security suites passed 33/33. See `docs/briefs/PRODUCT-COMPLETION.review-1.md`.
+
+Reproduce with `scripts/check-fresh-migrations.ps1`. Keys stay in the verification process, are never printed in evidence, and the caller's environment is restored. Remote migration deployment and production backup/restore remain unverified.

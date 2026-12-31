@@ -48,7 +48,7 @@ export type StatusToken =
   | "orange"
   | "rose";
 
-export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review" | "tracking";
+export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review" | "tracking" | "domain";
 
 /** Every chip color token — the fixed palette user-created options may pick from. */
 export const CHIP_TOKENS: StatusToken[] = [
@@ -106,7 +106,9 @@ function def(
             ? "stock_status"
             : kind === "store"
               ? "store_status"
-              : kind === "tracking"
+              : kind === "domain"
+                ? "domain_status"
+                : kind === "tracking"
                 ? "tracking_status"
                 : kind === "review"
                 ? "review_status"
@@ -209,6 +211,17 @@ export const TRACKING_STATUS = {
   skipped: def("tracking", "skipped", "neutral", EyeOff, [], { terminal: true }),
 };
 
+export const DOMAIN_STATUS = {
+  pending: def("domain", "pending", "neutral", Clock, []),
+  ownershipExpired: def("domain", "ownershipExpired", "warning", ClockAlert, []),
+  tlsPending: def("domain", "tlsPending", "info", Clock, []),
+  tlsExpired: def("domain", "tlsExpired", "warning", ClockAlert, []),
+  tlsRevoked: def("domain", "tlsRevoked", "danger", XCircle, []),
+  tlsFailed: def("domain", "tlsFailed", "danger", XCircle, []),
+  ready: def("domain", "ready", "info", CheckCircle2, []),
+  active: def("domain", "active", "success", CheckCircle2, []),
+};
+
 export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   confirmation: CONFIRMATION_STATUS,
   delivery: DELIVERY_STATUS,
@@ -218,6 +231,7 @@ export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   store: STORE_STATUS,
   review: REVIEW_STATUS,
   tracking: TRACKING_STATUS,
+  domain: DOMAIN_STATUS,
 };
 
 export function getStatus(kind: StatusKind, key: string): StatusDef | undefined {

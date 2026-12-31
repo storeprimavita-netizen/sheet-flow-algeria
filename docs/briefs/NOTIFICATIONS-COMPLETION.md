@@ -9,3 +9,33 @@ D17, D38 and D100 specify a recipient-private bell and Telegram channel, with sh
 5. Test with synthetic fixtures and real local Postgres. Acceptance includes cross-user and cross-workspace access, role downgrade, unverified chat, expired/duplicate linking, dedupe, sender timeout/429 and successful acknowledgement. Dev/preview must not send. Production cadence, external Telegram bot and ntfy subscription receipts require owner configuration.
 
 Status: implementation in progress. No external delivery verified. No production activation.
+
+## Current implementation evidence
+
+- Migrations 00119, 00121, 00124 and 00126: recipient-private inbox/preferences, bounded durable outbox, encrypted workspace channels, typed source triggers, deduplicated reminders, workspace-safe SQL daily summary and immutable per-attempt history. Applied locally by integration coordinator; generated types refreshed through the local CLI workflow.
+- Bell, unread-first paginated inbox, mark-read/all, member preferences and Telegram link/unlink, admin write-only secret configuration, optimistic config saves, topic rotation/subscription and delivery history implemented. Member links respect D86 and route to My Day. No email channel added.
+- Focused provider fixtures: 8 passed. Actual local PostgreSQL acceptance: 5 passed (recipient/IDOR, forbidden preference/config writes, competing claims/fenced acknowledgements/history RLS, one-time cross-workspace link race, restart unknown-outcome history). Initial fixture failures were missing required locale/admin-only fields, fixed in fixtures rather than schema or assertions.
+- TypeScript passed after all channel/config and synchronization edits before the final read-only history view; integration coordinator runs the final gate.
+- Browser CUA: authenticated local seed workspace, EN dark inbox/preferences/settings and EN light settings; AR light settings and AR dark preferences/inbox inspected. Preference save survived refresh; original preference restored. Mark-all changed inbox to read and cleared bell. Screenshots exposed untranslated secret-reveal labels, corrected to catalog labels. Full mobile and complete theme/locale matrix remain unverified.
+- Modern guidance dialog guide reviewed; existing Radix Sheet preserved, titled through SheetTitle, no component-system swap.
+- Daily worker configuration added at 06:15 UTC. Hobby daily cadence cannot deliver minute-sensitive alerts promptly; opportunistic member refresh computes reminders and the next worker handles external delivery. Frequent scheduling remains owner infrastructure input.
+
+## Remaining acceptance / operations
+
+PARTIALLY COMPLETE: callback timestamps and task comments are internal source-feature dependencies, not external blockers; no fake source timestamps or comments were backfilled. Unknown text from a verified active private chat now receives fixed localized help through the webhook response, subject to a durable one-minute claim. Unlinked chats receive no reply. Focused webhook and link-expiry/security tests now pass; broader source-trigger acceptance remains required. Full mobile/theme/locale screenshots remain required.
+
+BLOCKED external verification: no approved Telegram bot/chat or ntfy receiver has acknowledged delivery. Production-only worker requires APP_URL HTTPS, CRON_SECRET, configured encrypted channel values and backend COURIER_ENCRYPTION_ACTIVE_VERSION plus matching COURIER_ENCRYPTION_KEY_<VERSION>. NTFY_ALLOWED_ORIGINS is required only for approved custom HTTPS servers. Configure Telegram webhook with its workspace URL and secret header, connect a member with the expiring private link, enable their preference, then execute the authorized production test. Never enable preview network delivery to bypass this boundary. Rotate bot token through the provider and resave; retain old encryption keys until all ciphertext is re-encrypted, validate restore before removing keys. Topic rotation revokes the old shared subscription. ntfy.sh free plan limits and iPhone reliability must be communicated before production activation.
+
+## Telegram security continuation evidence
+
+Migration00129 adds last_help_at to the existing verified channel and a service-only atomic claim. Seven actual local database tests now pass, including competing help claims with one winner, cross-workspace/unlinked denial, member-execute denial, cooldown expiry, inactive-member denial, expired linking codes and code consumption while inactive. Existing recipient, RLS, link-race and restart-history assertions remain intact.
+
+Eight route tests cover header verification before body parsing, bounded16KiB streaming input, malformed JSON, private-chat/safe-ID validation, code hashing, workspace-scoped stop, localized constant help without echoed input, suppressed preview/development delivery, throttled/unlinked acknowledgements and sanitized503 failures. Two ZR sync regression tests retain parcel rotation and successful processing even when notification enqueue rejects. Together with eight delivery tests, the latest focused run passed25/25 across four files with no skips.
+
+Telegram permits a JSON method in the webhook response, but does not expose whether that method succeeded. The application therefore does not record a help response as externally delivered. The help timestamp records an attempt budget only. Approved external bot/recipient verification remains BLOCKED. [Telegram webhook response contract](https://core.telegram.org/bots/api#making-requests-when-getting-updates).
+
+## Final resource revalidation before delivery
+
+The worker now rechecks task ownership/creator visibility, due status and current Algiers-day reminder bucket; meeting attendance, planned status, schedule identity and missing objectives; and current confirmation assignment before external delivery. Callback notices additionally require the current microsecond schedule identity, due time, actionable confirmation/pre-deposit state and absence of a scoped ZR parcel. Deleted, reassigned, rescheduled or closed resources cancel the queued delivery. Unavailable authorization queries preserve a retry rather than assuming access. The sender independently rejects admin payloads for agent recipients.
+
+Six focused resource-guard tests and one added sender-role test passed in the latest42/42 notification/comment run (seven files, zero skips). Latest integrated TypeScript passed. Resource visibility is checked immediately before dispatch; this does not establish external provider receipt. Browser acceptance and approved external destinations remain unverified as recorded above.

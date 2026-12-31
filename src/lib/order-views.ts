@@ -29,6 +29,7 @@ const isRealDate = (s: string) => ISO_DATE.test(s) && !Number.isNaN(Date.parse(`
 
 /** Every filter value, typed. One schema per key so a bad value drops only that key. */
 const keySchemas = {
+  queue_slice: z.enum(["callbacks_due", "confirmed_today"]),
   confirmation_status: z.array(z.enum(CONFIRMATION_STATUSES)).min(1).max(CONFIRMATION_STATUSES.length),
   delivery_status: z.enum(DELIVERY_STATUSES),
   product_id: z.string().regex(UUID),
@@ -206,7 +207,7 @@ export type OrderViewDto = {
   config: ViewConfig;
 };
 
-export const SEED_NAMES: Record<string, string> = { new: "New", no_answer: "No answer", duplicates: "Duplicates", kanban_by_status: "Kanban by status" };
+export const SEED_NAMES: Record<string, string> = { new: "New", no_answer: "No answer", duplicates: "Duplicates", kanban_by_status: "Kanban by status", callbacks_due: "Callbacks due", confirmed_today: "Today confirmed" };
 
 /** Seeded views show a translated name until an admin renames them. */
 export function isUnrenamedSeed(v: Pick<OrderViewDto, "seed_key" | "name">): boolean {

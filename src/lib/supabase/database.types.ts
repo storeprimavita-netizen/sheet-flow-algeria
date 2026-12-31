@@ -651,14 +651,14 @@ isOneToOne: false
                   ]
                 },"notification_channels": {
                   Row: {
-                    "chat_id": string,"updated_at": string,"user_id": string,"verified_at": string,"workspace_id": string
+                    "chat_id": string,"last_help_at": string | null,"updated_at": string,"user_id": string,"verified_at": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chat_id": string,"updated_at"?: string,"user_id": string,"verified_at"?: string,"workspace_id": string
+                    "chat_id": string,"last_help_at"?: string | null,"updated_at"?: string,"user_id": string,"verified_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "chat_id"?: string,"updated_at"?: string,"user_id"?: string,"verified_at"?: string,"workspace_id"?: string
+                    "chat_id"?: string,"last_help_at"?: string | null,"updated_at"?: string,"user_id"?: string,"verified_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -699,6 +699,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "notifications"
       referencedColumns: ["workspace_id","id"]
+    }
+                  ]
+                },"notification_delivery_attempts": {
+                  Row: {
+                    "attempt": number,"delivery_id": string,"error_class": string | null,"finished_at": string | null,"id": string,"lease": string,"outcome": string,"started_at": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt": number,"delivery_id": string,"error_class"?: string | null,"finished_at"?: string | null,"id"?: string,"lease": string,"outcome"?: string,"started_at"?: string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "attempt"?: number,"delivery_id"?: string,"error_class"?: string | null,"finished_at"?: string | null,"id"?: string,"lease"?: string,"outcome"?: string,"started_at"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_delivery_attempts_delivery_id_workspace_id_fkey"
+      columns: ["delivery_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "notification_deliveries"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "notification_delivery_attempts_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
     }
                   ]
                 },"notification_prefs": {
@@ -981,14 +1007,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address": string | null,"assigned_confirmation_agent": string | null,"assigned_delivery_agent": string | null,"cancellation_reason_option_id": string | null,"commune": string | null,"confirmation_attempts": number,"confirmation_comment": string | null,"confirmation_status": Database["public"]['Enums']["confirmation_status"],"created_at": string,"created_by": string | null,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_fee": number | null,"delivery_fee_source": Database["public"]['Enums']["delivery_fee_source"],"delivery_status": Database["public"]['Enums']["delivery_status"],"delivery_type": Database["public"]['Enums']["delivery_type"],"duplicate_of": string | null,"exact_merchandise": number | null,"excluded_reason": string | null,"external_id": string | null,"id": string,"is_duplicate_suspect": boolean,"offer_snapshot": Json | null,"order_number": string | null,"order_seq": number,"placed_at": string | null,"product_id": string | null,"quantity": number,"sale_price": number | null,"source": Database["public"]['Enums']["order_source"],"store_id": string | null,"swapped_to_order_id": string | null,"updated_at": string,"variant": string | null,"variant_id": string | null,"webhook_event_id": string | null,"wilaya_code": number | null,"workspace_id": string
+                    "address": string | null,"assigned_confirmation_agent": string | null,"assigned_delivery_agent": string | null,"callback_at": string | null,"cancellation_reason_option_id": string | null,"commune": string | null,"confirmation_attempts": number,"confirmation_comment": string | null,"confirmation_status": Database["public"]['Enums']["confirmation_status"],"created_at": string,"created_by": string | null,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_fee": number | null,"delivery_fee_source": Database["public"]['Enums']["delivery_fee_source"],"delivery_status": Database["public"]['Enums']["delivery_status"],"delivery_type": Database["public"]['Enums']["delivery_type"],"duplicate_of": string | null,"exact_merchandise": number | null,"excluded_reason": string | null,"external_id": string | null,"id": string,"is_duplicate_suspect": boolean,"offer_snapshot": Json | null,"order_number": string | null,"order_seq": number,"placed_at": string | null,"product_id": string | null,"quantity": number,"sale_price": number | null,"source": Database["public"]['Enums']["order_source"],"store_id": string | null,"swapped_to_order_id": string | null,"updated_at": string,"variant": string | null,"variant_id": string | null,"webhook_event_id": string | null,"wilaya_code": number | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"assigned_confirmation_agent"?: string | null,"assigned_delivery_agent"?: string | null,"cancellation_reason_option_id"?: string | null,"commune"?: string | null,"confirmation_attempts"?: number,"confirmation_comment"?: string | null,"confirmation_status"?: Database["public"]['Enums']["confirmation_status"],"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_fee"?: number | null,"delivery_fee_source"?: Database["public"]['Enums']["delivery_fee_source"],"delivery_status"?: Database["public"]['Enums']["delivery_status"],"delivery_type"?: Database["public"]['Enums']["delivery_type"],"duplicate_of"?: string | null,"exact_merchandise"?: number | null,"excluded_reason"?: string | null,"external_id"?: string | null,"id"?: string,"is_duplicate_suspect"?: boolean,"offer_snapshot"?: Json | null,"order_number"?: string | null,"order_seq"?: number,"placed_at"?: string | null,"product_id"?: string | null,"quantity"?: number,"sale_price"?: number | null,"source"?: Database["public"]['Enums']["order_source"],"store_id"?: string | null,"swapped_to_order_id"?: string | null,"updated_at"?: string,"variant"?: string | null,"variant_id"?: string | null,"webhook_event_id"?: string | null,"wilaya_code"?: number | null,"workspace_id": string
+                    "address"?: string | null,"assigned_confirmation_agent"?: string | null,"assigned_delivery_agent"?: string | null,"callback_at"?: string | null,"cancellation_reason_option_id"?: string | null,"commune"?: string | null,"confirmation_attempts"?: number,"confirmation_comment"?: string | null,"confirmation_status"?: Database["public"]['Enums']["confirmation_status"],"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_fee"?: number | null,"delivery_fee_source"?: Database["public"]['Enums']["delivery_fee_source"],"delivery_status"?: Database["public"]['Enums']["delivery_status"],"delivery_type"?: Database["public"]['Enums']["delivery_type"],"duplicate_of"?: string | null,"exact_merchandise"?: number | null,"excluded_reason"?: string | null,"external_id"?: string | null,"id"?: string,"is_duplicate_suspect"?: boolean,"offer_snapshot"?: Json | null,"order_number"?: string | null,"order_seq"?: number,"placed_at"?: string | null,"product_id"?: string | null,"quantity"?: number,"sale_price"?: number | null,"source"?: Database["public"]['Enums']["order_source"],"store_id"?: string | null,"swapped_to_order_id"?: string | null,"updated_at"?: string,"variant"?: string | null,"variant_id"?: string | null,"webhook_event_id"?: string | null,"wilaya_code"?: number | null,"workspace_id": string
                   }
                   Update: {
-                    "address"?: string | null,"assigned_confirmation_agent"?: string | null,"assigned_delivery_agent"?: string | null,"cancellation_reason_option_id"?: string | null,"commune"?: string | null,"confirmation_attempts"?: number,"confirmation_comment"?: string | null,"confirmation_status"?: Database["public"]['Enums']["confirmation_status"],"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_fee"?: number | null,"delivery_fee_source"?: Database["public"]['Enums']["delivery_fee_source"],"delivery_status"?: Database["public"]['Enums']["delivery_status"],"delivery_type"?: Database["public"]['Enums']["delivery_type"],"duplicate_of"?: string | null,"exact_merchandise"?: number | null,"excluded_reason"?: string | null,"external_id"?: string | null,"id"?: string,"is_duplicate_suspect"?: boolean,"offer_snapshot"?: Json | null,"order_number"?: string | null,"order_seq"?: number,"placed_at"?: string | null,"product_id"?: string | null,"quantity"?: number,"sale_price"?: number | null,"source"?: Database["public"]['Enums']["order_source"],"store_id"?: string | null,"swapped_to_order_id"?: string | null,"updated_at"?: string,"variant"?: string | null,"variant_id"?: string | null,"webhook_event_id"?: string | null,"wilaya_code"?: number | null,"workspace_id"?: string
+                    "address"?: string | null,"assigned_confirmation_agent"?: string | null,"assigned_delivery_agent"?: string | null,"callback_at"?: string | null,"cancellation_reason_option_id"?: string | null,"commune"?: string | null,"confirmation_attempts"?: number,"confirmation_comment"?: string | null,"confirmation_status"?: Database["public"]['Enums']["confirmation_status"],"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_fee"?: number | null,"delivery_fee_source"?: Database["public"]['Enums']["delivery_fee_source"],"delivery_status"?: Database["public"]['Enums']["delivery_status"],"delivery_type"?: Database["public"]['Enums']["delivery_type"],"duplicate_of"?: string | null,"exact_merchandise"?: number | null,"excluded_reason"?: string | null,"external_id"?: string | null,"id"?: string,"is_duplicate_suspect"?: boolean,"offer_snapshot"?: Json | null,"order_number"?: string | null,"order_seq"?: number,"placed_at"?: string | null,"product_id"?: string | null,"quantity"?: number,"sale_price"?: number | null,"source"?: Database["public"]['Enums']["order_source"],"store_id"?: string | null,"swapped_to_order_id"?: string | null,"updated_at"?: string,"variant"?: string | null,"variant_id"?: string | null,"webhook_event_id"?: string | null,"wilaya_code"?: number | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -2037,6 +2063,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_analytics_configs": {
+                  Row: {
+                    "clarity_project_id": string | null,"store_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "clarity_project_id"?: string | null,"store_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "clarity_project_id"?: string | null,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_analytics_configs_store_id_workspace_id_fkey"
+      columns: ["store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "store_analytics_configs_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"store_checkout_limits": {
                   Row: {
                     "attempts": number,"expires_at": string,"identity_digest": string,"store_id": string,"updated_at": string,"workspace_id": string
@@ -2129,14 +2181,14 @@ isOneToOne: false
                   ]
                 },"store_domains": {
                   Row: {
-                    "challenge": string,"hostname": string,"id": string,"requested_at": string,"store_id": string,"tls_ready_at": string | null,"updated_at": string,"verified_at": string | null,"workspace_id": string
+                    "active": boolean,"challenge": string,"hostname": string,"id": string,"requested_at": string,"store_id": string,"tls_evidence": string | null,"tls_expires_at": string | null,"tls_provider": string | null,"tls_ready_at": string | null,"tls_status": string,"updated_at": string,"verified_at": string | null,"verified_expires_at": string | null,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "challenge"?: string,"hostname": string,"id"?: string,"requested_at"?: string,"store_id": string,"tls_ready_at"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"workspace_id": string
+                    "active"?: boolean,"challenge"?: string,"hostname": string,"id"?: string,"requested_at"?: string,"store_id": string,"tls_evidence"?: string | null,"tls_expires_at"?: string | null,"tls_provider"?: string | null,"tls_ready_at"?: string | null,"tls_status"?: string,"updated_at"?: string,"verified_at"?: string | null,"verified_expires_at"?: string | null,"workspace_id": string
                   }
                   Update: {
-                    "challenge"?: string,"hostname"?: string,"id"?: string,"requested_at"?: string,"store_id"?: string,"tls_ready_at"?: string | null,"updated_at"?: string,"verified_at"?: string | null,"workspace_id"?: string
+                    "active"?: boolean,"challenge"?: string,"hostname"?: string,"id"?: string,"requested_at"?: string,"store_id"?: string,"tls_evidence"?: string | null,"tls_expires_at"?: string | null,"tls_provider"?: string | null,"tls_ready_at"?: string | null,"tls_status"?: string,"updated_at"?: string,"verified_at"?: string | null,"verified_expires_at"?: string | null,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -2147,6 +2199,32 @@ isOneToOne: false
       referencedColumns: ["id","workspace_id"]
     },{
       foreignKeyName: "store_domains_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_meta_configs": {
+                  Row: {
+                    "dataset_id": string,"enabled": boolean,"graph_version": string,"has_test_code": boolean,"has_token": boolean | null,"key_version": string | null,"lifecycle": boolean,"purchase_trigger": string,"secret": string | null,"store_id": string,"updated_at": string,"updated_by": string | null,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "dataset_id": string,"enabled"?: boolean,"graph_version": string,"has_test_code"?: boolean,"has_token"?: never,"key_version"?: string | null,"lifecycle"?: boolean,"purchase_trigger": string,"secret"?: string | null,"store_id": string,"updated_at"?: string,"updated_by"?: string | null,"workspace_id": string
+                  }
+                  Update: {
+                    "dataset_id"?: string,"enabled"?: boolean,"graph_version"?: string,"has_test_code"?: boolean,"has_token"?: never,"key_version"?: string | null,"lifecycle"?: boolean,"purchase_trigger"?: string,"secret"?: string | null,"store_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_meta_configs_store_id_workspace_id_fkey"
+      columns: ["store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "store_meta_configs_workspace_id_fkey"
       columns: ["workspace_id"]
 isOneToOne: false
       referencedRelation: "workspaces"
@@ -2227,6 +2305,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "workspaces"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"task_comments": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"id": string,"task_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"id": string,"task_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"task_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "task_comments_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_comments_workspace_id_task_id_fkey"
+      columns: ["workspace_id","task_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["workspace_id","id"]
     }
                   ]
                 },"tasks": {
@@ -2311,16 +2421,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"tracking_events": {
+                },"tracking_event_deliveries": {
                   Row: {
-                    "attempts": number,"consent": boolean,"dataset_id": string,"event_id": string,"event_name": string,"event_time": string,"first_attempt_at": string | null,"id": string,"lease": string | null,"lease_until": string | null,"next_attempt_at": string,"order_id": string | null,"payload": NonNullable<Json>,"sent_at": string | null,"status": string,"store_id": string,"updated_at": string,"workspace_id": string
+                    "attempt": number,"event_id": string,"finished_at": string | null,"id": string,"lease": string,"outcome": string,"started_at": string,"store_id": string,"updated_at": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"consent": boolean,"dataset_id": string,"event_id": string,"event_name": string,"event_time": string,"first_attempt_at"?: string | null,"id"?: string,"lease"?: string | null,"lease_until"?: string | null,"next_attempt_at"?: string,"order_id"?: string | null,"payload": NonNullable<Json>,"sent_at"?: string | null,"status"?: string,"store_id": string,"updated_at"?: string,"workspace_id": string
+                    "attempt": number,"event_id": string,"finished_at"?: string | null,"id"?: string,"lease": string,"outcome"?: string,"started_at"?: string,"store_id": string,"updated_at"?: string,"workspace_id": string
                   }
                   Update: {
-                    "attempts"?: number,"consent"?: boolean,"dataset_id"?: string,"event_id"?: string,"event_name"?: string,"event_time"?: string,"first_attempt_at"?: string | null,"id"?: string,"lease"?: string | null,"lease_until"?: string | null,"next_attempt_at"?: string,"order_id"?: string | null,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: string,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "attempt"?: number,"event_id"?: string,"finished_at"?: string | null,"id"?: string,"lease"?: string,"outcome"?: string,"started_at"?: string,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tracking_event_deliveries_event_id_store_id_workspace_id_fkey"
+      columns: ["event_id","store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "tracking_events"
+      referencedColumns: ["id","store_id","workspace_id"]
+    },{
+      foreignKeyName: "tracking_event_deliveries_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tracking_events": {
+                  Row: {
+                    "attempts": number,"consent": boolean,"dataset_id": string,"event_id": string,"event_name": string,"event_time": string,"first_attempt_at": string | null,"id": string,"lease": string | null,"lease_until": string | null,"match_signals": (string)[] | null,"next_attempt_at": string,"order_id": string | null,"payload": NonNullable<Json>,"sent_at": string | null,"status": string,"store_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"consent": boolean,"dataset_id": string,"event_id": string,"event_name": string,"event_time": string,"first_attempt_at"?: string | null,"id"?: string,"lease"?: string | null,"lease_until"?: string | null,"match_signals"?: never,"next_attempt_at"?: string,"order_id"?: string | null,"payload": NonNullable<Json>,"sent_at"?: string | null,"status"?: string,"store_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"consent"?: boolean,"dataset_id"?: string,"event_id"?: string,"event_name"?: string,"event_time"?: string,"first_attempt_at"?: string | null,"id"?: string,"lease"?: string | null,"lease_until"?: string | null,"match_signals"?: never,"next_attempt_at"?: string,"order_id"?: string | null,"payload"?: NonNullable<Json>,"sent_at"?: string | null,"status"?: string,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -2718,6 +2854,12 @@ isOneToOne: false
             "acquire_shipment_dispatch":
 { Args: { "p_carrier": string,"p_courier_key": string,"p_link_only"?: boolean,"p_order_id": string,"p_store_id"?: string,"p_workspace_id": string }; Returns: string
                            },
+"activate_store_domain":
+{ Args: { "p_id": string,"p_store": string }; Returns: boolean
+                           },
+"add_task_comment":
+{ Args: { "p_body": string,"p_id": string,"p_task": string }; Returns: string
+                           },
 "append_account_entry":
 { Args: { "p_account_id": string,"p_ad_spend_id"?: string,"p_amount": number,"p_category_id"?: string,"p_contact_id"?: string,"p_direction": string,"p_expense_id"?: string,"p_note"?: string,"p_occurred_on": string,"p_request_key"?: string }; Returns: string
                            },
@@ -2729,6 +2871,9 @@ isOneToOne: false
                            },
 "apply_zr_state":
 { Args: { "p_is_return": boolean,"p_live"?: boolean,"p_occurred": string,"p_parcel": string,"p_situation": string,"p_slug": string,"p_state": string,"p_ws": string }; Returns: string
+                           },
+"attest_store_domain_tls":
+{ Args: { "p_challenge": string,"p_evidence"?: string,"p_expires_at"?: string,"p_host": string,"p_id": string,"p_outcome": string,"p_provider"?: string }; Returns: boolean
                            },
 "audit_is_secret_key":
 { Args: { "k": string }; Returns: boolean
@@ -2788,6 +2933,7 @@ isOneToOne: false
 "id": string,
 "lease": string | null,
 "lease_until": string | null,
+"match_signals": (string)[] | null,
 "next_attempt_at": string,
 "order_id": string | null,
 "payload": NonNullable<Json>,
@@ -2826,6 +2972,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"claim_telegram_help":
+{ Args: { "p_chat": string,"p_workspace": string }; Returns: boolean
+                           },
 "confirmation_customer_score":
 { Args: { "p_order_id": string }; Returns: Json
                            },
@@ -2941,6 +3090,9 @@ isOneToOne: false
 "normalize_dz_phone":
 { Args: { "p": string }; Returns: string
                            },
+"notify_carrier_sync_failure":
+{ Args: { "p_count": number,"p_workspace": string }; Returns: undefined
+                           },
 "order_merchandise":
 { Args: { "p_exact": number,"p_quantity": number,"p_unit": number }; Returns: number
                            },
@@ -2973,8 +3125,17 @@ isOneToOne: false
 "record_dzship_observation":
 { Args: { "p_courier_key": string,"p_order_id": string,"p_parcel_id": string,"p_tracking_number": string,"p_workspace_id": string }; Returns: undefined
                            },
+"record_store_domain_verification":
+{ Args: { "p_challenge": string,"p_host": string,"p_id": string,"p_store": string,"p_workspace": string }; Returns: boolean
+                           },
 "recover_dzship_dispatch":
 { Args: { "p_order_id": string,"p_workspace_id": string }; Returns: string
+                           },
+"refresh_my_notifications":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"refresh_team_notifications":
+{ Args: { "p_workspace"?: string }; Returns: undefined
                            },
 "remap_legacy_account":
 { Args: { "p_conversions"?: Json,"p_expected_mapping_id": string,"p_kind": string,"p_legacy_account_id": string }; Returns: string
@@ -2988,6 +3149,12 @@ isOneToOne: false
 "reserve_tracking_browse_slot":
 { Args: { "p_bucket": string,"p_store": string,"p_workspace": string }; Returns: boolean
                            },
+"reset_store_domain":
+{ Args: { "p_id": string,"p_store": string }; Returns: boolean
+                           },
+"retry_meta_event":
+{ Args: { "p_event": string,"p_expected": string }; Returns: boolean
+                           },
 "reverse_account_entry":
 { Args: { "p_entry_id": string,"p_note"?: string,"p_occurred_on": string,"p_request_key": string }; Returns: string
                            },
@@ -3000,6 +3167,9 @@ isOneToOne: false
 "save_variant_config":
 { Args: { "p_config": Json,"p_product": string }; Returns: undefined
                            },
+"seed_confirmation_callbacks":
+{ Args: { "ws": string }; Returns: undefined
+                           },
 "seed_confirmation_kanban":
 { Args: { "ws": string }; Returns: undefined
                            },
@@ -3008,6 +3178,9 @@ isOneToOne: false
                            },
 "seed_workspace":
 { Args: { "p_ws": string }; Returns: undefined
+                           },
+"set_order_callback":
+{ Args: { "p_callback_at": string,"p_order_id": string }; Returns: undefined
                            },
 "size_set_items_ok":
 { Args: { "p_items": (string)[] }; Returns: boolean
@@ -3020,6 +3193,9 @@ isOneToOne: false
                            },
 "stock_reconcile_order":
 { Args: { "p_old_confirmation"?: Database["public"]['Enums']["confirmation_status"],"p_old_status": Database["public"]['Enums']["delivery_status"],"p_order_id": string,"p_product": string,"p_reason": Database["public"]['Enums']["stock_reason"] }; Returns: undefined
+                           },
+"stop_telegram_chat":
+{ Args: { "p_chat": string,"p_workspace": string }; Returns: undefined
                            },
 "submit_store_checkout":
 { Args: { "p_attribution"?: Json,"p_buyer": Json,"p_digest": string,"p_ip_digest": string,"p_page": string,"p_phone_digest": string,"p_quote": Json,"p_request": string,"p_store": string }; Returns: Json

@@ -23,6 +23,7 @@ const seeds = [
 describe("order views config", () => {
   test("every seed config parses without losing keys", () => {
     for (const s of seeds) expect(parseViewConfig(s)).toEqual(s);
+    for (const queue_slice of ["callbacks_due", "confirmed_today"]) expect(parseViewConfig({ queue_slice })).toEqual({ queue_slice });
   });
   test("junk keys and values are dropped, valid kept", () => {
     expect(parseViewConfig({ wilaya_code: 99, source: "nope", sort: "evil", agent: "x", from: "2026-02-31x", duplicates: "1", extra: 1 })).toEqual({ duplicates: "1" });
@@ -54,6 +55,14 @@ describe("order views config", () => {
   test("serialize round-trips", () => {
     const c = parseViewConfig({ confirmation_status: ["no_answer", "closed_phone"], wilaya_code: 16, q: "ali" });
     expect(parseUrlConfig(Object.fromEntries(serializeConfig(c))).values).toEqual(c);
+  });
+  test("confirmation queue slices retain URL overrides, explicit clearing and save-as serialization", () => {
+    const config = parseViewConfig({ queue_slice: "callbacks_due" });
+    expect(effectiveConfig(config, { queue_slice: "confirmed_today" })).toEqual({ queue_slice: "confirmed_today" });
+    expect(effectiveConfig(config, { queue_slice: CLEARED })).toEqual({});
+    expect(parseUrlConfig({ queue_slice: "evil" }).values).toEqual({});
+    expect(parseUrlConfig(Object.fromEntries(serializeConfig(config))).values).toEqual(config);
+    expect(isDirty(config, { queue_slice: CLEARED })).toBe(true);
   });
   test("board presentation supports old layouts, URL overrides and round-trips", () => {
     expect(viewPresentation("all", true, null).layout).toBe("table");

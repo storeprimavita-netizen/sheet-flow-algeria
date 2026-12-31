@@ -20,6 +20,7 @@ import { Chip } from "@/components/ui/chip";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { formatCurrency, formatInt, formatOrderNo } from "@/lib/format";
+import { formatCallback } from "../confirmation/_lib/callback";
 import type { KanbanField, ViewPresentation, ViewScope } from "@/lib/order-views";
 import { getStatus } from "@/lib/statuses";
 import { cn } from "@/lib/utils";
@@ -193,6 +194,7 @@ export function OrderKanban({
                             ) : <bdi className="block truncate" title={row.customerName ?? undefined}>{row.customerName ?? "—"}</bdi>}
                             {row.customerPhone ? <PhoneLinks phone={row.customerPhone} callLabel={t("orders.call")} waLabel={t("orders.whatsapp")} /> : null}
                             {row.swappedTo ? <SwapBadge to={row.swappedTo} /> : null}
+                            {scope === "confirmation" && row.callbackAt ? <p className="text-xs text-muted-foreground">{t("callback.title")}{": "}<time dateTime={row.callbackAt}>{formatCallback(row.callbackAt)}</time></p> : null}
                             {cardFields.length ? (
                               <dl className="space-y-1 text-xs">
                                 {cardFields.map((field) => (

@@ -15,8 +15,10 @@ export const AutoTextarea = React.forwardRef<
     className?: string;
     id?: string;
     minRows?: number;
+    required?: boolean;
+    maxLength?: number;
   }
->(function AutoTextarea({ name, defaultValue, placeholder, disabled, className, id, minRows = 2 }, forwardedRef) {
+>(function AutoTextarea({ name, defaultValue, placeholder, disabled, className, id, minRows = 2, required, maxLength }, forwardedRef) {
   const innerRef = React.useRef<HTMLTextAreaElement>(null);
   React.useImperativeHandle(forwardedRef, () => innerRef.current as HTMLTextAreaElement);
 
@@ -34,6 +36,8 @@ export const AutoTextarea = React.forwardRef<
       ref={innerRef}
       id={id}
       name={name}
+      required={required}
+      maxLength={maxLength}
       rows={minRows}
       defaultValue={defaultValue}
       placeholder={placeholder}

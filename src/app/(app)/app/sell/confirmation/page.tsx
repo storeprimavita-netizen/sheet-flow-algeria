@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/button-link";
 import { ACTIONABLE_CONFIRMATION } from "@/lib/statuses";
 import { OrderTabs } from "../orders/order-tabs";
 import { effectiveConfig, FILTER_KEYS, isDirty, presentationDirty, viewPresentation, serializeConfig } from "@/lib/order-views";
-import { applyOrderConfig, orderSort, ROW_LIMIT } from "../orders/_lib/order-query";
+import { applyConfirmationSlice, applyOrderConfig, orderSort, ROW_LIMIT } from "../orders/_lib/order-query";
 import { listViews, resolveView } from "../orders/_lib/views-data";
 import { InvalidViewNotice, ViewTabs } from "../orders/view-tabs";
 import { QueueFilterBar } from "../orders/queue-filter-bar";
@@ -39,25 +39,24 @@ export default async function ConfirmationQueuePage({
     ? customerScoreScope(user.id, profile.workspaceId, profile.role)
     : null;
 
-  // Default = actionable only (same list as the sidebar badge); "show closed"
-  // adds cancelled. Confirmed orders live in the delivery queue.
-  let query = supabase
-    .from("orders")
-    .select(
-      "id, order_seq, customer_id, customer_name, customer_phone, quantity, sale_price, exact_merchandise, confirmation_status, confirmation_comment, confirmation_attempts, commune, placed_at, is_duplicate_suspect, duplicate_of, delivery_status, product_id, wilaya_code, product:products(name), wilaya:wilayas(name), zr:zr_shipments(order_id)",
-    );
   const viewsResult = await listViews("confirmation");
   const { active, invalid } = resolveView(viewsResult.views, sp.view);
   const cfg = effectiveConfig(active?.config ?? null, sp);
   const presentation = viewPresentation("confirmation", isAdmin, active, sp);
   const dirty = !!active && (isDirty(active.config, sp) || presentationDirty(viewPresentation("confirmation", isAdmin, active), presentation));
+  const now = new Date();
+  // Inner history filtering is a parent existence condition, never an intermediate ID list.
+  // Empty embedded history returns no timeline data; today adds an existence filter.
+  let query = supabase.from("orders").select("id, order_seq, customer_id, customer_name, customer_phone, quantity, sale_price, exact_merchandise, confirmation_status, confirmation_comment, confirmation_attempts, callback_at, commune, placed_at, is_duplicate_suspect, duplicate_of, delivery_status, product_id, wilaya_code, product:products(name), wilaya:wilayas(name), zr:zr_shipments(order_id), confirmed_history:order_status_history()");
   query = applyOrderConfig(query, cfg);
-  // oldest first unless the view sorts; the page's own filter below is applied last, so a view can only narrow
-  const sort = cfg.sort ? orderSort(cfg) : { column: "created_at", ascending: true };
-  query = query.order(sort.column, { ascending: sort.ascending });
-  query = showAll ? query.neq("confirmation_status", "confirmed") : query.in("confirmation_status", ACTIONABLE_CONFIRMATION);
+  query = applyConfirmationSlice(query, cfg.queue_slice, now);
+  if (!cfg.queue_slice) {
+    query = showAll ? query.neq("confirmation_status", "confirmed") : query.in("confirmation_status", ACTIONABLE_CONFIRMATION);
+  }
+  const sort = cfg.queue_slice === "callbacks_due" ? { column: "callback_at", ascending: true }
+    : cfg.sort ? orderSort(cfg) : { column: "created_at", ascending: true };
+  query = query.order(sort.column, { ascending: sort.ascending }).order("id", { ascending: true }).limit(ROW_LIMIT);
   const { data: orders, error: ordersError } = await query;
-
   const customerIds = [...new Set((orders ?? []).map((o) => o.customer_id).filter((id): id is string => !!id))];
 
   const [{ data: stats }, { data: history }] = await Promise.all([
@@ -108,6 +107,8 @@ export default async function ConfirmationQueuePage({
       confirmation_status: o.confirmation_status,
       confirmation_comment: o.confirmation_comment,
       confirmation_attempts: o.confirmation_attempts ?? 0,
+      callback_at: o.callback_at,
+      callbackEligible: (ACTIONABLE_CONFIRMATION as readonly string[]).includes(o.confirmation_status) && o.delivery_status === "wait_for_deposit" && !(Array.isArray(o.zr) ? o.zr.length > 0 : !!o.zr),
       commune: o.commune,
       placed_at: o.placed_at,
       is_duplicate_suspect: o.is_duplicate_suspect ?? false,
@@ -132,6 +133,7 @@ export default async function ConfirmationQueuePage({
         status: row.confirmation_status, locked: row.locked || order.delivery_status === "swap",
         duplicate: row.is_duplicate_suspect, attempts: row.confirmation_attempts,
         total: orderMerchandise(row), age: formatRelativeTime(row.placed_at, locale),
+        callbackAt: row.callback_at,
         customerRisk: row.risk,
       });
     }
@@ -168,7 +170,7 @@ export default async function ConfirmationQueuePage({
         isAdmin={isAdmin}
         statusKey="confirmation_status"
         statusLabel={t("fields.confirmation_status")}
-        statusOptions={CONFIRMATION_STATUSES.filter((s) => s !== "confirmed" && (showAll || (ACTIONABLE_CONFIRMATION as readonly string[]).includes(s))).map((s) => ({ value: s, label: t(`status.confirmation_status.${s}`) }))}
+        statusOptions={CONFIRMATION_STATUSES.filter((s) => cfg.queue_slice === "confirmed_today" ? s === "confirmed" : s !== "confirmed" && (showAll || (ACTIONABLE_CONFIRMATION as readonly string[]).includes(s))).map((s) => ({ value: s, label: t(`status.confirmation_status.${s}`) }))}
         q={cfg.q ?? ""}
         status={serializeConfig(cfg).get("confirmation_status") ?? ""}
         viewKeys={FILTER_KEYS.filter((key) => active?.config[key] !== undefined)}

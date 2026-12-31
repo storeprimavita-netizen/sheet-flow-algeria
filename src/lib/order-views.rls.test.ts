@@ -30,6 +30,7 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
   let ids: Record<string, string> = {};
   let ws: string;
   let ws2: string;
+  let callbackWs: string;
   const users: string[] = [];
   const tag = () => `ov-${crypto.randomUUID()}`;
 
@@ -55,6 +56,7 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
     svc = client(SERVICE_KEY);
     ws = (await svc.from("workspaces").insert({ name: tag() }).select("id").single()).data!.id;
     ws2 = (await svc.from("workspaces").insert({ name: tag() }).select("id").single()).data!.id;
+    callbackWs = (await svc.from("workspaces").insert({ name: tag() }).select("id").single()).data!.id;
     admin = await userIn(ws, "admin", "admin");
     admin2 = await userIn(ws2, "admin", "admin2");
     agent = await userIn(ws, "confirmation_agent", "agent");
@@ -62,7 +64,7 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
   });
   afterAll(async () => {
     if (!svc) return;
-    expect((await deleteWorkspaces(svc, [ws, ws2].filter(Boolean))).error).toBeNull();
+    expect((await deleteWorkspaces(svc, [ws, ws2, callbackWs].filter(Boolean))).error).toBeNull();
     for (const id of users) await svc.auth.admin.deleteUser(id);
   });
 
@@ -74,19 +76,20 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
   test("seeds exist for a new workspace, are idempotent, and a deleted seed does not return", async () => {
     const seeds = async (w: string) =>
       (await svc.from("order_views").select("seed_key, scope, owner_id").eq("workspace_id", w).not("seed_key", "is", null)).data!;
-    expect((await seeds(ws)).map((r) => r.seed_key).sort()).toEqual(["duplicates", "kanban_by_status", "new", "no_answer"]);
+    expect((await seeds(ws)).map((r) => r.seed_key).sort()).toEqual(["callbacks_due", "confirmed_today", "duplicates", "kanban_by_status", "new", "no_answer"]);
     expect((await seeds(ws)).every((r) => r.owner_id === null)).toBe(true);
     const del = await svc.from("order_views").delete().eq("workspace_id", ws).eq("seed_key", "new");
     expect(del.error).toBeNull();
     // other writes to the workspace do not re-seed
     await svc.from("workspaces").update({ name: tag() }).eq("id", ws);
-    expect((await seeds(ws)).map((r) => r.seed_key).sort()).toEqual(["duplicates", "kanban_by_status", "no_answer"]);
+    expect((await seeds(ws)).map((r) => r.seed_key).sort()).toEqual(["callbacks_due", "confirmed_today", "duplicates", "kanban_by_status", "no_answer"]);
   });
 
   test("authenticated cannot call order-view seed helpers", async () => {
     for (const c of [admin, agent]) {
       expect((await c.rpc("seed_order_views", { ws })).error).not.toBeNull();
       expect((await c.rpc("seed_confirmation_kanban", { ws })).error).not.toBeNull();
+      expect((await c.rpc("seed_confirmation_callbacks", { ws })).error).not.toBeNull();
       expect((await c.rpc("order_views_seed_for_workspace")).error).not.toBeNull();
     }
   });
@@ -99,7 +102,7 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
     });
 
     const removed = await svc.from("order_views").delete().eq("workspace_id", ws)
-      .in("seed_key", ["new", "kanban_by_status"]);
+      .in("seed_key", ["new", "kanban_by_status", "callbacks_due", "confirmed_today"]);
     expect(removed.error).toBeNull();
     const backfill = () => svc.rpc("seed_confirmation_kanban", { ws });
 
@@ -137,6 +140,20 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
     expect(steal.data ?? []).toEqual([]);
     const stealDel = await agent2.from("order_views").delete().eq("id", mine.data!.id).select("id");
     expect(stealDel.data ?? []).toEqual([]);
+  });
+  test("direct REST cannot attach a confirmation slice to shipping/all or save malformed slice values", async () => {
+    for (const scope of ["shipping", "all"]) {
+      const bad = await admin.from("order_views").insert(view(ids.admin, `slice-${scope}`, { scope, config: { queue_slice: "callbacks_due" } }));
+      expect(bad.error?.code).toBe("23514");
+      const existing = await admin.from("order_views").insert(view(ids.admin, `plain-${scope}`, { scope })).select("id").single();
+      expect(existing.error).toBeNull();
+      const update = await admin.from("order_views").update({ config: { queue_slice: "confirmed_today" } }).eq("id", existing.data!.id);
+      expect(update.error?.code).toBe("23514");
+    }
+    for (const queue_slice of ["invalid", null, 1]) {
+      expect((await admin.from("order_views").insert(view(ids.admin, `bad-slice-${String(queue_slice)}`, { scope: "confirmation", config: { queue_slice } }))).error?.code).toBe("23514");
+    }
+    expect((await admin.from("order_views").insert(view(ids.admin, "valid-slice", { scope: "confirmation", config: { queue_slice: "callbacks_due", arbitrary_legacy_key: "untouched" } }))).error).toBeNull();
   });
 
   test("agent cannot insert, update or delete a shared view; cannot null owner_id", async () => {
@@ -191,16 +208,38 @@ describe.skipIf(!URL)("order_views (live DB)", () => {
   });
 
   test("backfill: a workspace that existed before seeding has the seeds", async () => {
-    const { data } = await svc.from("workspaces").select("id").not("id", "in", `(${ws},${ws2})`).limit(1);
-    if (!data?.length) return; // fresh stack without a pre-existing workspace
-    const r = await svc.from("order_views").select("seed_key").eq("workspace_id", data[0].id).not("seed_key", "is", null);
-    expect((r.data ?? []).map((x) => x.seed_key).sort()).toEqual(["duplicates", "kanban_by_status", "new", "no_answer"]);
+    // Reproduce a legacy workspace explicitly, independent of other parallel fixtures.
+    expect((await svc.from("order_views").delete().eq("workspace_id", callbackWs).in("seed_key", ["callbacks_due", "confirmed_today"])).error).toBeNull();
+    expect((await svc.rpc("seed_confirmation_callbacks", { ws: callbackWs })).error).toBeNull();
+    const r = await svc.from("order_views").select("seed_key").eq("workspace_id", callbackWs).not("seed_key", "is", null);
+    expect((r.data ?? []).map((x) => x.seed_key).sort()).toEqual(["callbacks_due", "confirmed_today", "duplicates", "kanban_by_status", "new", "no_answer"]);
   });
 
-  test("seed_order_views called twice as service role stays at 4 rows", async () => {
+  test("callback backfill preserves deleted legacy seeds, name conflicts and the existing group cap", async () => {
+    expect((await svc.from("order_views").delete().eq("workspace_id", callbackWs).in("seed_key", ["new", "callbacks_due", "confirmed_today"])).error).toBeNull();
+    const conflict = await svc.from("order_views").insert({ workspace_id: callbackWs, scope: "confirmation", name: "CALLBACKS DUE", position: 3 }).select("id").single();
+    expect(conflict.error).toBeNull();
+    expect((await svc.rpc("seed_confirmation_callbacks", { ws: callbackWs })).error).toBeNull();
+    const existing = await svc.from("order_views").select("id,seed_key").eq("workspace_id", callbackWs).eq("scope", "confirmation").is("owner_id", null);
+    expect(existing.data?.some(row => row.seed_key === "new" || row.seed_key === "callbacks_due")).toBe(false);
+    expect(existing.data?.some(row => row.seed_key === "confirmed_today")).toBe(true);
+    expect((await svc.from("order_views").delete().eq("id", conflict.data!.id)).error).toBeNull();
+    const count = existing.data!.length - 1;
+    const added = await svc.from("order_views").insert(Array.from({ length: 20 - count }, (_, index) => ({ workspace_id: callbackWs, scope: "confirmation", name: `Callback cap ${index}`, position: index + 5 }))).select("id");
+    expect(added.error).toBeNull();
+    expect((await svc.rpc("seed_confirmation_callbacks", { ws: callbackWs })).error).toBeNull();
+    expect((await svc.from("order_views").select("id").eq("workspace_id", callbackWs).eq("scope", "confirmation").is("owner_id", null)).data).toHaveLength(20);
+    expect((await svc.from("order_views").select("id").eq("workspace_id", callbackWs).eq("seed_key", "callbacks_due")).data).toEqual([]);
+    expect((await svc.from("order_views").delete().in("id", added.data!.map(row => row.id))).error).toBeNull();
+    expect((await svc.rpc("seed_confirmation_callbacks", { ws: callbackWs })).error).toBeNull();
+    const final = await svc.from("order_views").select("seed_key").eq("workspace_id", callbackWs).not("seed_key", "is", null);
+    expect(final.data!.map(row => row.seed_key).sort()).toEqual(["callbacks_due", "confirmed_today", "duplicates", "kanban_by_status", "no_answer"]);
+  });
+
+  test("seed_order_views called twice as service role stays at six rows", async () => {
     for (let i = 0; i < 2; i++) expect((await svc.rpc("seed_order_views" as never, { ws: ws2 } as never)).error).toBeNull();
     const r = await svc.from("order_views").select("id").eq("workspace_id", ws2).not("seed_key", "is", null);
-    expect(r.data).toHaveLength(4);
+    expect(r.data).toHaveLength(6);
   });
 
   test("padded names, seed_key on personal rows and negative positions are refused", async () => {

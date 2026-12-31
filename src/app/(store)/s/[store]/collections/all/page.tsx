@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { StoreDirectory } from "@/components/store/directory";
+import { Suspense } from "react";
+import { getStoreDirectory } from "@/lib/store/directory";
+import StoreLoading from "../../[slug]/loading";
 export default async function StoreCollection({
   params,
   searchParams,
@@ -20,5 +23,9 @@ export default async function StoreCollection({
     Number(page) > 10000
   )
     notFound();
-  return <StoreDirectory slug={store} page={Number(page)} q={q.trim()} />;
+  const directory = await getStoreDirectory(store, Number(page), q.trim());
+  if (!directory) notFound();
+  return <Suspense fallback={<StoreLoading />}>
+    <StoreDirectory slug={store} page={Number(page)} q={q.trim()} directory={directory} />
+  </Suspense>;
 }

@@ -20,6 +20,7 @@ import { whatsappHref } from "@/lib/customers";
 import { updateOrderStatus, logConfirmationAttempt } from "../orders/actions";
 import type { ConfRow } from "./confirmation-table";
 import { OrderNo } from "@/components/order-no";
+import { CallbackPanel } from "./callback-panel";
 
 /**
  * Confirmation call sheet. Sheet order (per section-checklists): name → big
@@ -77,7 +78,7 @@ export function ConfirmationSheet({ order, orderedKeys }: { order: ConfRow; orde
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement;
-      if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") return;
+      if (e.defaultPrevented || e.isComposing || el.closest("input, textarea, button, select, [role='combobox'], [role='listbox'], [contenteditable='true']")) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         openRow(nextKey);
@@ -129,7 +130,7 @@ export function ConfirmationSheet({ order, orderedKeys }: { order: ConfRow; orde
       <div className="flex flex-wrap items-center gap-2">
         <CustomerRisk summary={order.risk} scoped={order.scopedHistory} />
         <Chip token="neutral" size="sm" icon={<Phone className="h-3 w-3" />}>
-          {t("orders.logAttempt")}: <span className="num">{order.confirmation_attempts}</span>
+          {t("callback.dials")}: <span className="num">{order.confirmation_attempts}</span>
         </Chip>
         {order.is_duplicate_suspect && order.duplicate_of ? (
           <Link href={`/app/sell/orders/${order.duplicate_of}`}>
@@ -139,6 +140,8 @@ export function ConfirmationSheet({ order, orderedKeys }: { order: ConfRow; orde
           </Link>
         ) : null}
       </div>
+
+      <CallbackPanel orderId={order.id} callbackAt={order.callback_at ?? null} eligible={order.callbackEligible ?? false} revision={order.confirmation_status} />
 
       {/* previous orders */}
       <div className="space-y-1.5">

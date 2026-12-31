@@ -1,5 +1,9 @@
 # Project closure report
 
+Latest acceptance (2026-12-31): [PRODUCT_COMPLETION_ACCEPTANCE.md](PRODUCT_COMPLETION_ACCEPTANCE.md) supersedes older revision-level results below. Two unrestricted gates each passed 1,650 tests with 13 skipped. Fresh replay through 00136 passed 134 migrations and 59 actual database tests, with official type parity and complete disposable fixture cleanup. Local built-server HTTP checks passed 7/7 twice; local custom-domain lifecycle passed 4/4; latest authorized DZShip sandbox lifecycle passed 1/1. Complete UI matrix, external delivery and deployed production readiness remain unverified. The remaining roadmap is still active implementation work.
+
+Current amendment: work continues after commit77e8e53. Custom domains, team notifications, encrypted per-store Meta configuration and diagnostics now have implementations and focused local evidence. Callback and task-comment source workflows and optional Clarity analytics are being integrated. Independent fresh replay through00131 passed129 files with ledger/type parity and rollback fixtures. The latest whole gate has not yet passed the newer integrated revision. External receivers, Meta delivery, DNS/TLS provisioning and production deployment remain unverified. This report's older result table is historical; the newest completion tracker records the evolving acceptance state.
+
 The project remains PARTIALLY COMPLETE. This report records verified progress on codex/completion-audit. The complete remaining-work inventory is PROJECT_CLOSURE_STATUS.md and PROJECT_GAP_ANALYSIS.md. Open tasks require implementation as well as external owner inputs.
 
 ## Verified results

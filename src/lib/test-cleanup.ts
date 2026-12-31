@@ -16,6 +16,7 @@ export const AUDITED_WORKSPACE_TABLES = [
   "shipments",
   "dispatch_monitor_settings",
   "store_meta_configs",
+  "store_analytics_configs",
   "account_entry_requests",
   "account_entries",
   "account_legacy_mappings",

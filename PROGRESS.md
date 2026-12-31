@@ -1156,3 +1156,12 @@ Bdi removed from crumbs, CrumbList extracted, tail shrink-0, 3 tests added. Matr
 - Parked — P1-5(question not settled — see docs/briefs/P1-5.md) P1-6(question not settled — see docs/briefs/P1-6.md) STATS-4(two sessions in a row changed nothing — look at v3-STATS-4) VAR-1-F(gate failed twice — built on v3-VAR-1-F) P1-5(ship failed twice — built on v3-P1-5) NAV-1-H(ship failed twice — built on v3-NAV-1-H) NAV-2-H(two sessions in a row changed nothing — look at v3-NAV-2-H) 
 - Sessions (stage:program:model) — 8×analyse:claude:sonnet 4×analyse:codex:gpt-6.2-sol 4×decide:claude:claude-fable-5-2 7×execute:claude:haiku 2×execute:claude:sonnet 2×execute:codex:gpt-6-luna 5×execute:codex:gpt-6.2-sol 2×say:claude:haiku 4×ship:claude:haiku 8×verify:claude:sonnet 1×verify:codex:gpt-6.1-terra 
 - Time — 140 min. Open questions: docs/QUESTIONS.md.
+
+## Product completion continuation — PARTIAL (2026-12-31)
+- Implemented domain lifecycle/recovery, tracking administration/history, notifications, task comments, callbacks and opt-in masked Clarity.
+- Verified: two unrestricted gates, each 1,650 passed / 13 skipped; TypeScript, translations, build and security checks PASS.
+- Database: independent fresh replay through 00136, 134 files, type parity, 59 actual database tests and complete disposable fixture cleanup PASS.
+- HTTP: seven built-server checks passed twice; four local domain lifecycle checks and one authorized DZShip sandbox lifecycle passed.
+- Screenshot self-critique: local notification/settings saves were observed; complete theme/locale/mobile matrix, comment and callback UI acceptance remain unverified after CUA connection failures.
+- External Meta/alert/Telegram/ntfy delivery, real DNS/TLS, deployed secrets/jobs and production recovery remain BLOCKED.
+- Evidence: docs/PRODUCT_COMPLETION_ACCEPTANCE.md, feature briefs and docs/specs/FRESH_REPLAY_00136.md; next cycle SHIELD-1, SRC-1 and STORE-5 dependencies.

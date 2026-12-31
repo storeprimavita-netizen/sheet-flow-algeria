@@ -11,6 +11,7 @@ import type { Tables } from "@/lib/supabase/database.types";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TaskForm } from "./task-form";
+import { TaskComments } from "./task-comments";
 import { TaskKanban } from "./task-kanban";
 import { TaskTable } from "./task-table";
 import { TasksFilterBar } from "./tasks-filter-bar";
@@ -102,6 +103,7 @@ export function TasksView({
                   products={products}
                   onDone={() => setEditing(null)}
                 />
+                {editing !== "new" && <TaskComments key={editing.id} taskId={editing.id} />}
               </div>
             </>
           ) : null}

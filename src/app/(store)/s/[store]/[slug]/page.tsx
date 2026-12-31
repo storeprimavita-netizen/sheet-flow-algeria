@@ -6,6 +6,7 @@ import { orderFormStrings } from "@/components/store/order-form-strings";
 import { WILAYAS } from "@/lib/store/wilayas";
 import { ProductView } from "@/components/store/product-view";
 import { StoreTracking } from "@/components/store/store-tracking";
+import { PublicClarity } from "@/components/store/public-clarity";
 import { st } from "@/components/store/t";
 import { getPublicProductPage, type PublicProductPage } from "@/lib/store/data";
 
@@ -59,6 +60,7 @@ export default async function StoreProductPage({ params }: Props) {
         offers={dto.offers} bump={null} fields={dto.form.fields.filter(f=>f.enabled)}
         deliveryMethods={dto.form.deliveryMethods} wilayas={WILAYAS} pricingMode={dto.product.pricingMode} />} />
       {dto.store.browseTracking && <StoreTracking key={store + "/" + slug} store={store} page={slug} />}
+      <PublicClarity store={store} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(dto) }} />
     </>
   );

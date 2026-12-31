@@ -75,6 +75,16 @@ node --env-file=.env.local scripts/seed-dev.ts
 
 ## What to check after every task
 
+For HTTP checks against the built application, use the existing owned launcher:
+
+```sh
+scripts/dev-down.sh
+npm run build
+scripts/dev-up.sh --production
+```
+
+This serves the existing build locally and retains the same ownership checks and watchdog. Stop it with `scripts/dev-down.sh` before returning to ordinary development mode. Windows verifies the local Supabase URL first. The build-serving process uses a local APP_URL and development integration activation flags, so it cannot establish external delivery or deployed production readiness. It does not provision TLS or emulate trusted hosting client-IP metadata. Custom-domain local lifecycle tests use ordinary development mode; real TLS/hosting requires separate approved verification. Never increase test timeouts to hide route compilation; use the built server for storefront HTTP acceptance.
+
 Log in as `admin@seed.mnw` and click through the section(s) touched:
 - Both themes (dark is default; toggle in the sidebar/avatar menu).
 - Both locales (English / Arabic — RTL).

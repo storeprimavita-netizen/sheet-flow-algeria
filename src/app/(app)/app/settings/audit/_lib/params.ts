@@ -41,6 +41,8 @@ export const AUDITED_TABLES = [
   "shipments",
   "dispatch_monitor_settings",
   "store_meta_configs",
+  "store_domains",
+  "store_analytics_configs",
 ] as const;
 
 export type AuditParams = { table: string; actor: string; from: string; to: string };

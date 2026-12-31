@@ -24,6 +24,15 @@ test("exact custom origin and canonical host sanitization",async()=>{
  const request=(origin:string)=>new Request("https://"+host+"/api/store/order",{headers:{origin,host,"x-mnw-domain-host":host}});
  expect(checkoutOriginAllowed(request("https://"+host))).toBe(true);
  expect(checkoutOriginAllowed(request("https://app.fixture.net"))).toBe(false);
- const canonical=await proxy(new NextRequest("https://app.fixture.net/s/atelier",{headers:{host:"app.fixture.net","x-mnw-domain-store":"forged"}}));
+ const canonical=await proxy(new NextRequest("https://app.fixture.net/s/atelier",{headers:{host:"app.fixture.net","x-mnw-domain-store":"forged","x-mnw-domain-host":"evil.invalid"}}));
  expect(canonical.headers.get("x-middleware-request-x-mnw-domain-store")).toBeNull();
+ expect(canonical.headers.get("x-middleware-request-x-mnw-domain-host")).toBeNull();
+});
+
+test("malformed Host ports and delimiters fail with 404", async () => {
+  vi.stubEnv("APP_URL", "https://app.fixture.net");
+  for (const raw of ["shop.fixture.net:99999", "shop.fixture.net@other.fixture.net", "shop.fixture.net/path"]) {
+    const request = new NextRequest("https://app.fixture.net/", { headers: {host: raw} });
+    expect((await proxy(request)).status, raw).toBe(404);
+  }
 });

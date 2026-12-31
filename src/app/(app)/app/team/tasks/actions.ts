@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireAdminProfile as adminProfile } from "@/lib/rbac";
+import { getUser, requireAdminProfile as adminProfile } from "@/lib/rbac";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/enums";
 
 export type UpdateResult = { ok: true } | { ok: false; error: string };
@@ -42,12 +42,14 @@ export async function saveTask(formData: FormData): Promise<UpdateResult> {
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   const { id, ...input } = parsed.data;
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Forbidden" };
 
   const supabase = await createClient();
   const patch = { workspace_id: workspaceId, ...input };
   const { error } = id
     ? await supabase.from("tasks").update(patch).eq("id", id).eq("workspace_id", workspaceId)
-    : await supabase.from("tasks").insert(patch);
+    : await supabase.from("tasks").insert({ ...patch, created_by: user.id });
   if (error) return { ok: false, error: error.message };
   revalidatePath("/app/team/tasks");
   revalidatePath("/app/dashboard");

@@ -78,17 +78,13 @@ export async function proveDomain(
   }
   if (!records.some((parts) => parts.join("") === txtValue(input.challenge)))
     return "noProof" as const;
-  const result = await db
-    .from("store_domains")
-    .update({ verified_at: new Date().toISOString() })
-    .eq("id", input.id)
-    .eq("store_id", input.storeId)
-    .eq("workspace_id", input.workspaceId)
-    .eq("hostname", input.hostname)
-    .eq("challenge", input.challenge)
-    .is("verified_at", null)
-    .select("id")
-    .maybeSingle();
+  const result = await db.rpc("record_store_domain_verification", {
+    p_id: input.id,
+    p_store: input.storeId,
+    p_workspace: input.workspaceId,
+    p_host: input.hostname,
+    p_challenge: input.challenge,
+  });
   if (result.error?.code === "23505") return "conflict" as const;
   if (result.error) throw new Error("Domain verification unavailable");
   return result.data ? ("verified" as const) : ("changed" as const);
@@ -101,6 +97,10 @@ export async function resolveDomain(db: Db, hostname: string) {
     .from("store_domains")
     .select("store:stores!inner(slug,status)")
     .eq("hostname", host)
+    .eq("active", true)
+    .eq("tls_status", "ready")
+    .gt("verified_expires_at", new Date().toISOString())
+    .gt("tls_expires_at", new Date().toISOString())
     .not("verified_at", "is", null)
     .not("tls_ready_at", "is", null)
     .eq("store.status", "live")
