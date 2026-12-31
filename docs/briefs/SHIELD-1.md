@@ -1,6 +1,6 @@
 # SHIELD-1 — Store protection and blocked-checkout lifecycle
 
-risk: high · surface: ui,security · lane: store · status: proposed, read-only planning
+risk: high · surface: ui,security · lane: store · status: first block/capture slice implemented; final acceptance pending
 
 ## Authority and current source
 
@@ -35,4 +35,4 @@ No checkout_sessions/discount_codes tables, protection settings/block list/check
 
 The shared checkout capture/list is an internal STORE-5 dependency, not an external-credentials blocker. Coordinate one schema/service with STORE-5; coupon values, stacking, usage/pricing rules and discounts remain outside this slice. Retention/deletion of newly collected checkout/IP data needs the existing owner policy or an explicitly recorded owner decision; this brief does not invent a purge period or expand access. Optional phone blocking belongs to CONF-5. Production trusted-header/secret/deployment evidence remains separate.
 
-First actionable slice: shared blocked-checkout persistence + default atomic block decision + admin list/unblock, followed by idempotent admin conversion and then the hold acceptance slice. Migration00137 is reserved only after coordinator review; no SQL/TypeScript or application behavior was changed during this planning task.
+Initial execution implements shared blocked-checkout persistence, the default atomic block decision and admin list/unblock. Migration00137 was applied locally through the official CLI after correcting two PL/pgSQL CASE-expression parser errors. Generated types came from the resulting schema. Eleven actual database cases, twelve combined checkout HTTP/native cases and eighteen admin/recovery/contact checks passed. The default-off dated-offer regression found during review has a passing database regression. Full gate, independent fresh replay and browser acceptance are recorded separately as they finish; these focused results do not close SHIELD-1. Idempotent administrator conversion and optional hold remain mandatory subsequent slices.

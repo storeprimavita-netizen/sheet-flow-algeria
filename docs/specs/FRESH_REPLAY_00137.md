@@ -1,0 +1,15 @@
+# Independent replay through 00137
+
+PASS locally on 2026-12-31 using official Supabase CLI3.5 and disposable project `audit-819c18674581`. All135 migration files, from00001 through00137, applied independently of the development database. The exact filename ledger matched, and fresh generated types matched the authoritative3500-line application type file.
+
+Both rollback-only checkout/fulfilment SQL fixtures passed. The checkout privilege assertion now checks that the obsolete nine-argument function is absent and that neither anonymous nor authenticated roles can execute the sole ten-argument function. Existing nine-argument transactional calls resolve through its optional final context; no business assertion was removed.
+
+Eleven database integration suites passed **70 tests, zero skipped**, in11.96s. These include the existing59 cases and eleven new protection cases: default-off compatibility and dated offers, concurrent N+1 policy decisions, accepted replay, blocked replay/conflict, unblock conversion by the same public request, strict context, IPv6/expiry, hard admission limits, both agent roles/inactive administrators and cross-workspace protection of captured buyer/IP data. Subsequent stronger consented-Purchase zero-effect assertions are included in the final project gate; the earlier replay results are not represented as having run those later assertions.
+
+Final catalog checks confirmed no fixture workspaces or auth identities, RLS enabled on every public table and explicit pg_temp search paths on public security-definer functions. Official cleanup removed only this unique disposable project. The original local stack remained intact.
+
+The first local application attempt failed on an unparenthesized CASE expression inside an IF predicate; a second occurrence in the N+1 predicate was then corrected. Failed applications rolled back, leaving the ledger at00136 until the successful application. No partial schema repair or remote database operation was used. The current migration then passed the independent full replay.
+
+The CLI writes local runtime configuration in startup JSON. The verification helper now redacts that configuration from its diagnostic log, retaining migration failures and status evidence. The completed run's ignored startup log was sanitized as well. No credential belongs in committed evidence. Reproduce using scripts/check-fresh-migrations.ps1; its sanitized evidence.json records ledger/types/fixtures/integration/catalog/cleanup PASS. Production migration deployment, privacy policy approval and backup/restore remain separate owner prerequisites.
+
+Latest repeat: disposable project `audit-7fed6dc4c478` again passed all135 files, exact ledger/type parity, both rollback fixtures, **70 tests with zero skipped in13.03s**, catalog checks and cleanup. This repeat includes the stronger consented-but-blocked zero-effect assertions and the updated startup-log redaction. Its diagnostic log contains no credential configuration fields. The first run remains historical evidence of the earlier assertions; the repeat verifies the final version.

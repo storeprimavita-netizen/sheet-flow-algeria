@@ -42,6 +42,8 @@ export const AUDITED_TABLES = [
   "dispatch_monitor_settings",
   "store_meta_configs",
   "store_domains",
+  "store_protection_settings",
+  "store_ip_blocks",
   "store_analytics_configs",
 ] as const;
 

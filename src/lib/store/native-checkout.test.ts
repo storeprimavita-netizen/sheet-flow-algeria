@@ -15,6 +15,21 @@ beforeEach(()=>{
     form:{fields:[{key:"name",type:"core",enabled:true,required:true}],deliveryMethods:["home"]}});
 });
 describe("native checkout",()=>{
+  it("shows a definite blocked result with a safe contact link and retained retry identity",async()=>{
+    const requestId=crypto.randomUUID();
+    checkout.mockResolvedValueOnce(Response.json({status:"blocked",whatsappUrl:"https://wa.me/213550000000"}));
+    const response=await nativeCheckout(post({stage:"submit",requestId,token:"fixture",name:"<Buyer>"}),params);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    const html=await response.text();
+    expect(html).toContain('role="status"');
+    expect(html).toContain('href="https://wa.me/213550000000"');
+    expect(html).toContain(`name="requestId" value="${requestId}"`);
+    expect(html).not.toContain("<Buyer>");
+    expect(html).not.toContain("/thanks/");
+    checkout.mockResolvedValueOnce(Response.json({status:"blocked",whatsappUrl:"https://evil.invalid/?phone=0551234567"}));
+    expect(await (await nativeCheckout(post({stage:"submit",requestId}),params)).text()).not.toContain("evil.invalid");
+  });
   it("offers an ordinary HTML form, escapes catalogue text and disables caching",async()=>{
     const res=await nativeCheckout(new Request(url),params), html=await res.text();
     expect(res.headers.get("cache-control")).toBe("private, no-store");

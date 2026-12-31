@@ -11,6 +11,7 @@ import type { OrderFormStrings } from "./order-form-strings";
 import { Swatch } from "./swatch";
 import { recordCheckoutPixel } from "./receipt-tracking";
 import { checkoutPost, clearCheckout, markPending, recoverPending } from "./checkout-recovery";
+import { checkoutContact } from "@/lib/store/checkout-response";
 
 /** Shared storefront form. Preview omits checkout and remains inert. */
 export type OrderFormProps = {
@@ -78,6 +79,7 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
   const [busy, setBusy] = React.useState(false);
   const [quote, setQuote] = React.useState<{ token: string; total: number; deliveryFee: number; key: string } | null>(null);
   const [message, setMessage] = React.useState("");
+  const [contact, setContact] = React.useState<string|null>(null);
   const [quoteReady, setQuoteReady] = React.useState(false);
   React.useEffect(() => { setQuoteReady(false); if (!quote) return; const timer = setTimeout(() => setQuoteReady(true), 2100); return () => clearTimeout(timer); }, [quote]);
   const submitting = React.useRef(false);
@@ -167,6 +169,7 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
     submitting.current = true;
     setBusy(true);
     setMessage("");
+    setContact(null);
     const data = new FormData(ev.currentTarget);
     requestId.current ??= crypto.randomUUID();
     const selection = { ...checkout, requestId: requestId.current,
@@ -176,7 +179,7 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
     try {
       if (!quote || quote.key !== key) {
         const recovered=await recoverPending(checkout.store,checkout.page);
-        if(recovered.startsWith("/s/")) {
+        if(typeof recovered==="string" && recovered.startsWith("/s/")) {
           clearCheckout(checkout.store,checkout.page);
           window.location.replace(recovered);
           return;
@@ -203,6 +206,11 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
         if (result.tracking) await recordCheckoutPixel(checkout.store, result.tracking);
         clearCheckout(checkout.store,checkout.page);
         window.location.assign("/s/" + checkout.store + "/thanks/" + result.receipt);
+        return;
+      }
+      if(response.ok && result.status==="blocked") {
+        setMessage(s.checkout.blocked);
+        setContact(checkoutContact(result.whatsappUrl));
         return;
       }
       if (result.status === "requote" || result.status === "expired") setQuote(null);
@@ -444,6 +452,7 @@ export function OrderForm({ action, strings: s, variants, basePrice, offers, bum
       <div className="store-cta" data-sticky={stickyCta ? "true" : undefined}>
         {quote && <p>{s.checkout.total} <bdi>{formatCurrency(quote.total, unitLabel)}</bdi></p>}
         <p role="status">{message}</p>
+        {contact && <a href={contact} rel="noreferrer">{s.checkout.contact}</a>}
         <button type="submit" disabled={busy || (!!quote && !quoteReady)} className="store-btn store-btn-block">{busy ? s.checkout.sending : quote ? s.submit : s.checkout.review}</button>
         <p className="store-hint">{s.cod}</p>
       </div>

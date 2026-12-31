@@ -284,6 +284,16 @@
       "tlsFailed": "TLS failed",
       "ready": "Ready to activate",
       "active": "Active"
+    },
+    "checkout_status": {
+      "open": "Open",
+      "converted": "Converted to order",
+      "contacted": "Contacted"
+    },
+    "protection_status": {
+      "active": "Blocked",
+      "released": "Unblocked",
+      "expired": "Expired"
     }
   },
   "fields": {
@@ -983,7 +993,9 @@
         "store": "Store",
         "review": "Reviews",
         "tracking": "Tracking events",
-        "domain": "Custom domains"
+        "domain": "Custom domains",
+        "checkout": "Checkout submissions",
+        "protection": "IP protection"
       }
     }
   },
@@ -1506,7 +1518,9 @@
       "dispatch_monitor_settings": "Dispatch monitoring settings",
       "store_meta_configs": "Store Meta configuration",
       "store_domains": "Custom domains",
-      "store_analytics_configs": "Store analytics configuration"
+      "store_analytics_configs": "Store analytics configuration",
+      "store_protection_settings": "Store protection settings",
+      "store_ip_blocks": "Store IP blocks"
     }
   },
   "variants": {
@@ -2095,7 +2109,9 @@
       "next": "We will call you to confirm your cash-on-delivery order.",
       "missing": "Receipt unavailable",
       "address": "Delivery address",
-      "simple": "Use the simplified order form"
+      "simple": "Use the simplified order form",
+      "blocked": "We could not accept this request. Contact the store for help, or retry later.",
+      "contact": "Contact the store on WhatsApp"
     },
     "clarityConsent": "Allow Microsoft Clarity to record masked browsing interactions and use analytics cookies to improve this store. Optional and separate from Meta advertising.",
     "clarityPrivacy": "Clarity is off until you agree. Typed checkout fields are masked. You can withdraw here at any time. Global Privacy Control disables recording.",
@@ -2682,5 +2698,101 @@
     "invalid": "Enter a comment of 1–4,000 characters without hidden control characters.",
     "unavailable": "Comments are unavailable. Retry without changing the text to avoid a repeated submission.",
     "retry": "Retry"
+  },
+  "legacyImports": {
+    "title": "Legacy imports",
+    "description": "Existing Shopify and Lightfunnels imports can continue receiving orders. Open this group to manage their webhook configuration and test controls."
+  },
+  "protection": {
+    "title": "Store protection",
+    "purpose": "Review IP restrictions and control repeated submissions for each store.",
+    "checkouts": "Checkouts",
+    "chooseStore": "Choose store",
+    "noStore": "Create a store before configuring protection.",
+    "openStore": "Open Store",
+    "sharedIpWarning": "Mobile operators often share one IP between many buyers. Long restrictions can stop genuine customers. Keep periods short and review the captured submissions.",
+    "ruleTitle": "Automatic IP rule",
+    "enabled": "Enable IP protection",
+    "offHint": "When protection is off, saved IP restrictions are retained but do not block new submissions. Standard request limits still apply.",
+    "limit": "Different phone numbers",
+    "limitBounds": "1–1,000",
+    "window": "Window in minutes",
+    "windowBounds": "1–10,080 minutes",
+    "duration": "Block duration",
+    "hour": "1 hour",
+    "day": "1 day",
+    "custom": "Custom time",
+    "forever": "Until unblocked",
+    "customMinutes": "Custom minutes",
+    "durationBounds": "At least 1 minute. Up to 2,147,483,647 seconds.",
+    "saving": "Saving…",
+    "save": "Save rule",
+    "saved": "Saved.",
+    "invalid": "Check the store, IP address and required values.",
+    "unavailable": "Protection is unavailable. Please retry.",
+    "conflict": "The saved state changed. Reload to review the current values.",
+    "manualTitle": "Block an IP manually",
+    "ip": "IP address",
+    "ipHint": "One complete IPv4 or IPv6 address, without a network range.",
+    "reason": "Reason",
+    "block": "Block IP",
+    "unblock": "Unblock",
+    "history": "IP restriction history",
+    "audit": "Open audit history",
+    "unblockHint": "Unblocking removes this store’s IP restriction. Standard request limits still apply.",
+    "empty": "No IP restrictions have been recorded.",
+    "state": "State",
+    "source": "Source",
+    "actor": "Recorded by",
+    "since": "Blocked at",
+    "until": "Expires",
+    "stopped": "Stopped submissions",
+    "actions": "Actions",
+    "manual": "Manual",
+    "automatic": "Automatic rule",
+    "system": "System",
+    "unknownActor": "Team member",
+    "automaticReason": "Distinct-phone threshold reached",
+    "pagination": "IP history pages",
+    "previous": "Previous",
+    "next": "Next",
+    "missingContact": "No valid WhatsApp contact is configured for this store. IP protection still works, but stopped buyers will have no contact link.",
+    "configureContact": "Configure store contact"
+  },
+  "checkoutSessions": {
+    "title": "Checkout submissions",
+    "purpose": "Review submissions captured when IP protection stopped checkout.",
+    "protection": "Protection settings",
+    "chooseStore": "Choose store",
+    "noStore": "Create a store to review its checkout submissions.",
+    "openStore": "Open Store",
+    "filterStatus": "Filter checkout state",
+    "all": "All states",
+    "open": "Open",
+    "converted": "Converted",
+    "contacted": "Contacted",
+    "privacyHint": "Buyer details and IP addresses on this screen are private to store administrators. No customer message is sent from this list.",
+    "empty": "No matching checkout submissions.",
+    "created": "Submitted",
+    "buyer": "Name",
+    "phone": "Phone",
+    "wilaya": "Wilaya",
+    "selection": "Selection",
+    "total": "Quoted total",
+    "state": "State",
+    "reason": "Reason",
+    "ip": "IP address",
+    "details": "Details",
+    "blockedIp": "Blocked IP",
+    "page": "Store page",
+    "commune": "Commune",
+    "address": "Address",
+    "merchandise": "Merchandise",
+    "deliveryFee": "Delivery",
+    "order": "Open order",
+    "orderUnavailable": "The linked order is no longer available.",
+    "pagination": "Checkout pages",
+    "previous": "Previous",
+    "next": "Next"
   }
 }

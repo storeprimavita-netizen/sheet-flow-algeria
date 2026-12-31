@@ -333,6 +333,74 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"checkout_sessions": {
+                  Row: {
+                    "block_id": string,"buyer": NonNullable<Json>,"converted_at": string | null,"converted_order_id": string | null,"created_at": string,"id": string,"ip": unknown,"page_slug": string,"product_id": string | null,"quote": NonNullable<Json>,"reason": string,"request_digest": string,"request_id": string,"status": string,"store_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_id": string,"buyer": NonNullable<Json>,"converted_at"?: string | null,"converted_order_id"?: string | null,"created_at"?: string,"id"?: string,"ip": unknown,"page_slug": string,"product_id"?: string | null,"quote": NonNullable<Json>,"reason"?: string,"request_digest": string,"request_id": string,"status"?: string,"store_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "block_id"?: string,"buyer"?: NonNullable<Json>,"converted_at"?: string | null,"converted_order_id"?: string | null,"created_at"?: string,"id"?: string,"ip"?: unknown,"page_slug"?: string,"product_id"?: string | null,"quote"?: NonNullable<Json>,"reason"?: string,"request_digest"?: string,"request_id"?: string,"status"?: string,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkout_sessions_block_id_store_id_workspace_id_fkey"
+      columns: ["block_id","store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "store_ip_blocks"
+      referencedColumns: ["id","store_id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_converted_order_id_store_id_workspace_id_fkey"
+      columns: ["converted_order_id","store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id","store_id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_product_id_workspace_id_fkey"
+      columns: ["product_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "product_stats"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_product_id_workspace_id_fkey"
+      columns: ["product_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "product_stock_stages"
+      referencedColumns: ["product_id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_product_id_workspace_id_fkey"
+      columns: ["product_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "product_stock_v"
+      referencedColumns: ["product_id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_product_id_workspace_id_fkey"
+      columns: ["product_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "product_variant_stock_v"
+      referencedColumns: ["product_id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_product_id_workspace_id_fkey"
+      columns: ["product_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_store_id_workspace_id_fkey"
+      columns: ["store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "checkout_sessions_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"contacts": {
                   Row: {
                     "created_at": string,"id": string,"location": string | null,"name": string,"notes": string | null,"phones": (string)[],"type": Database["public"]['Enums']["supplier_type"],"updated_at": string,"workspace_id": string
@@ -901,6 +969,32 @@ isOneToOne: false
       referencedColumns: ["id","product_id"]
     },{
       foreignKeyName: "order_lines_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_security_context": {
+                  Row: {
+                    "created_at": string,"ip": unknown,"order_id": string,"request_id": string,"store_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ip": unknown,"order_id": string,"request_id": string,"store_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"ip"?: unknown,"order_id"?: string,"request_id"?: string,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_security_context_order_id_store_id_workspace_id_fkey"
+      columns: ["order_id","store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id","store_id","workspace_id"]
+    },{
+      foreignKeyName: "order_security_context_workspace_id_fkey"
       columns: ["workspace_id"]
 isOneToOne: false
       referencedRelation: "workspaces"
@@ -2205,6 +2299,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_ip_blocks": {
+                  Row: {
+                    "blocked_at": string,"blocked_by": string | null,"created_at": string,"expires_at": string | null,"id": string,"ip": unknown,"reason": string,"released_at": string | null,"reset_at": string | null,"source": string,"stopped_attempts": number,"store_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"ip": unknown,"reason": string,"released_at"?: string | null,"reset_at"?: string | null,"source": string,"stopped_attempts"?: number,"store_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"ip"?: unknown,"reason"?: string,"released_at"?: string | null,"reset_at"?: string | null,"source"?: string,"stopped_attempts"?: number,"store_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_ip_blocks_store_id_workspace_id_fkey"
+      columns: ["store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "store_ip_blocks_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"store_meta_configs": {
                   Row: {
                     "dataset_id": string,"enabled": boolean,"graph_version": string,"has_test_code": boolean,"has_token": boolean | null,"key_version": string | null,"lifecycle": boolean,"purchase_trigger": string,"secret": string | null,"store_id": string,"updated_at": string,"updated_by": string | null,"workspace_id": string
@@ -2281,6 +2401,32 @@ isOneToOne: false
       referencedColumns: ["id","workspace_id"]
     },{
       foreignKeyName: "store_pages_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_protection_settings": {
+                  Row: {
+                    "block_seconds": number | null,"distinct_phone_limit": number,"enabled": boolean,"store_id": string,"updated_at": string,"window_minutes": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_seconds"?: number | null,"distinct_phone_limit"?: number,"enabled"?: boolean,"store_id": string,"updated_at"?: string,"window_minutes"?: number,"workspace_id": string
+                  }
+                  Update: {
+                    "block_seconds"?: number | null,"distinct_phone_limit"?: number,"enabled"?: boolean,"store_id"?: string,"updated_at"?: string,"window_minutes"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_protection_settings_store_id_workspace_id_fkey"
+      columns: ["store_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "store_protection_settings_workspace_id_fkey"
       columns: ["workspace_id"]
 isOneToOne: false
       referencedRelation: "workspaces"
@@ -2883,6 +3029,9 @@ isOneToOne: false
                            } |
 { Args: { "depth": number,"j": Json }; Returns: Json
                            },
+"block_store_ip":
+{ Args: { "p_expires_at": string,"p_ip": string,"p_reason": string,"p_store": string }; Returns: string
+                           },
 "bootstrap_workspace":
 { Args: { "p_email": string,"p_workspace_name"?: string }; Returns: string
                            },
@@ -3164,6 +3313,9 @@ isOneToOne: false
 "save_product_pricing":
 { Args: { "p_compare_at"?: number,"p_deltas": Json,"p_mode": string,"p_overrides": Json,"p_product": string }; Returns: undefined
                            },
+"save_store_protection":
+{ Args: { "p_block_seconds": number,"p_distinct_phone_limit": number,"p_enabled": boolean,"p_expected": string,"p_store": string,"p_window_minutes": number }; Returns: boolean
+                           },
 "save_variant_config":
 { Args: { "p_config": Json,"p_product": string }; Returns: undefined
                            },
@@ -3198,7 +3350,7 @@ isOneToOne: false
 { Args: { "p_chat": string,"p_workspace": string }; Returns: undefined
                            },
 "submit_store_checkout":
-{ Args: { "p_attribution"?: Json,"p_buyer": Json,"p_digest": string,"p_ip_digest": string,"p_page": string,"p_phone_digest": string,"p_quote": Json,"p_request": string,"p_store": string }; Returns: Json
+{ Args: { "p_attribution"?: Json,"p_buyer": Json,"p_context"?: Json,"p_digest": string,"p_ip_digest": string,"p_page": string,"p_phone_digest": string,"p_quote": Json,"p_request": string,"p_store": string }; Returns: Json
                            },
 "swap_order":
 { Args: { "p_address": string,"p_commune": string,"p_customer_id": string,"p_customer_name": string,"p_customer_phone": string,"p_order_id": string,"p_wilaya_code": number }; Returns: string
@@ -3210,6 +3362,9 @@ isOneToOne: false
 { Args: { "p_confirmation_comment"?: string,"p_confirmation_status"?: Database["public"]['Enums']["confirmation_status"],"p_delivery_status"?: Database["public"]['Enums']["delivery_status"],"p_order_id": string }; Returns: boolean
                            } |
 { Args: { "p_confirmation_comment": string,"p_confirmation_status": Database["public"]['Enums']["confirmation_status"],"p_delivery_status": Database["public"]['Enums']["delivery_status"],"p_order_id": string,"p_preserve_confirmation_comment": boolean }; Returns: boolean
+                           },
+"unblock_store_ip":
+{ Args: { "p_block": string,"p_store": string }; Returns: boolean
                            },
 "unlink_telegram":
 { Args: Record<PropertyKey, never>; Returns: undefined

@@ -12,6 +12,7 @@ import { getStore } from "./_lib/data";
 
 export default async function StoreHubPage() {
   const t = await getTranslations("store.admin");
+  const checkouts = await getTranslations("checkoutSessions");
   const store = await getStore();
 
   if (!store) {
@@ -87,6 +88,7 @@ export default async function StoreHubPage() {
             <SlidersHorizontal className="h-4 w-4" />
             {t("hub.openSettings")}
           </ButtonLink>
+          <ButtonLink href="/app/store/checkouts" variant="outline">{checkouts("title")}</ButtonLink>
         </div>
       </section>
     </div>

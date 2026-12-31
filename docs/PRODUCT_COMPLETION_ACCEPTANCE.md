@@ -2,6 +2,8 @@
 
 The project remains PARTIALLY COMPLETE. Work is isolated to codex/completion-audit. The original125-row inventory and remaining roadmap in PROJECT_GAP_ANALYSIS.md/MASTER_PLAN.md retain their scope. This ledger records the new implementation slice; it does not close the remaining product by inference from passing tests.
 
+Latest continuation: migration00137 and the first SHIELD-1 block/capture/admin-list/unblock slice are implemented and locally tested. The unrestricted final gate passed1,735 tests with13 skipped, including production build and TypeScript; the preceding run passed1,731 before four additional isolation cases. Fresh replay through00137 passed135 files and70 database tests. Administrator conversion/hold and final independent review remain unfinished. Browser origin access was explicitly declined by its security policy, so no alternate browser surface was used and visual acceptance remains blocked. See the latest COMPLETION_TRACKER entries and specs/STORE_PROTECTION.md; earlier table counts below describe the prior committed milestone.
+
 | Area | Status | Verified evidence and remaining dependency |
 |---|---|---|
 | Domain management | PARTIALLY COMPLETE | Registration, scoped DNS proof, expiry, explicit activation, privileged TLS evidence, reset/removal, conflict recovery and host routing implemented. Local lifecycle/checkout HTTP evidence and actual database isolation exist. Independent security review passed 33 tests after the legacy expiry repair. External DNS/TLS/hosting and complete UI matrix remain unverified. |

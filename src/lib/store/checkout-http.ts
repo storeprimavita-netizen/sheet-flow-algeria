@@ -13,6 +13,7 @@ import { loadEffectivePrice } from "./product-pricing";
 import { quoteStoreBasket } from "./checkout-quote";
 import { parseFormFields } from "./form-fields";
 import { slugSchema, storeSlugSchema } from "./url";
+import { checkoutWhatsApp } from "./checkout-response";
 
 const choice = z.object({
   store:storeSlugSchema, page:slugSchema, requestId:z.uuid(), pieces:z.array(z.uuid().nullable()).min(1).max(50),
@@ -120,7 +121,7 @@ export async function handleCheckout(req:Request,mode:"quote"|"submit") {
     const d=parsed.data;
     if(req.headers.has("x-mnw-domain-store") && req.headers.get("x-mnw-domain-store")!==d.store) return reply({status:"forbidden"},403);
     const db=await createAdminClient();
-    const {data:st,error}=await db.from("stores").select("id,workspace_id,status,slug").eq("slug",d.store).maybeSingle();
+    const {data:st,error}=await db.from("stores").select("id,workspace_id,status,slug,settings").eq("slug",d.store).maybeSingle();
     if(error) throw error;
     if(!st) return reply({status:"unavailable"},404);
     let session=checkoutSession(req);
@@ -168,11 +169,12 @@ export async function handleCheckout(req:Request,mode:"quote"|"submit") {
     const saved=await db.rpc("submit_store_checkout",{
       p_store:d.store,p_page:d.page,p_request:d.requestId,p_digest:fingerprint+"."+mac("recover",[session,st.id,d.page,d.requestId]),p_ip_digest:mac("ip",[st.id,ip]),p_phone_digest:mac("phone",[st.id,b.phone]),
       p_buyer:{name:b.name,phone:b.phone,wilaya:d.wilaya,delivery:d.delivery,commune:b.commune,address:b.address,fields:b.fields},
-      p_quote:quote,...(attribution?{p_attribution:attribution}:{}),
+      p_quote:quote,p_context:{ip},...(attribution?{p_attribution:attribution}:{}),
     });
     if(saved.error) throw saved.error;
     const outcome=z.object({status:z.string(),receipt:z.uuid().optional()}).parse(saved.data);
     if(outcome.status==="accepted"&&outcome.receipt) return accepted(db,st,outcome.receipt,b.consent && req.headers.get("sec-gpc")!=="1");
+    if(outcome.status==="blocked") return reply({status:"blocked",whatsappUrl:checkoutWhatsApp(st.settings)});
     return reply({status:outcome.status},outcome.status==="limited"?429:409);
   } catch { return reply({status:"unavailable"},503); }
 }
@@ -188,7 +190,7 @@ export async function recoverCheckout(req:Request) {
     if(!session) return reply({status:"session_expired"},401);
     const {store,page,requestId}=input.data;
     const db=await createAdminClient();
-    const st=await db.from("stores").select("id,workspace_id,slug").eq("slug",store).maybeSingle();
+    const st=await db.from("stores").select("id,workspace_id,slug,settings").eq("slug",store).maybeSingle();
     if(st.error) throw st.error;
     if(!st.data) return reply({status:"unknown"},404);
     const ip=process.env.VERCEL==="1"?req.headers.get("x-vercel-forwarded-for")?.trim():process.env.NODE_ENV==="production"?null:"127.0.0.1";
@@ -200,7 +202,16 @@ export async function recoverCheckout(req:Request) {
       .eq("store_id",st.data.id).eq("request_id",requestId).maybeSingle();
     if(saved.error) throw saved.error;
     const binding=saved.data?.request_digest.split(".")[1];
-    if(!saved.data || !binding || !same(binding,mac("recover",[session,st.data.id,page,requestId]))) return reply({status:"unknown"},404);
+    if(!saved.data) {
+      const captured=await db.from("checkout_sessions").select("request_digest,status")
+        .eq("store_id",st.data.id).eq("workspace_id",st.data.workspace_id).eq("page_slug",page).eq("request_id",requestId).maybeSingle();
+      if(captured.error) throw captured.error;
+      const proof=captured.data?.request_digest.split(".")[1];
+      if(captured.data && captured.data.status!=="converted" && proof && same(proof,mac("recover",[session,st.data.id,page,requestId])))
+        return reply({status:"blocked",whatsappUrl:checkoutWhatsApp(st.data.settings)});
+      return reply({status:"unknown"},404);
+    }
+    if(!binding || !same(binding,mac("recover",[session,st.data.id,page,requestId]))) return reply({status:"unknown"},404);
     if(Date.parse(saved.data.expires_at)<=Date.now()) return reply({status:"expired"},410);
     return accepted(db,st.data,saved.data.receipt_id,false);
   } catch { return reply({status:"unavailable"},503); }

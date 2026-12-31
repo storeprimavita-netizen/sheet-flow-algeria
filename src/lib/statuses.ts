@@ -48,7 +48,7 @@ export type StatusToken =
   | "orange"
   | "rose";
 
-export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review" | "tracking" | "domain";
+export type StatusKind = "confirmation" | "delivery" | "product" | "task" | "stock" | "store" | "review" | "tracking" | "domain" | "checkout" | "protection";
 
 /** Every chip color token — the fixed palette user-created options may pick from. */
 export const CHIP_TOKENS: StatusToken[] = [
@@ -106,7 +106,11 @@ function def(
             ? "stock_status"
             : kind === "store"
               ? "store_status"
-              : kind === "domain"
+              : kind === "checkout"
+                ? "checkout_status"
+                : kind === "protection"
+                ? "protection_status"
+                : kind === "domain"
                 ? "domain_status"
                 : kind === "tracking"
                 ? "tracking_status"
@@ -222,6 +226,17 @@ export const DOMAIN_STATUS = {
   active: def("domain", "active", "success", CheckCircle2, []),
 };
 
+export const CHECKOUT_STATUS: Record<string, StatusDef> = {
+  open: def("checkout", "open", "neutral", Clock, []),
+  converted: def("checkout", "converted", "success", CheckCircle2, []),
+  contacted: def("checkout", "contacted", "info", CircleDot, []),
+};
+export const PROTECTION_STATUS: Record<string, StatusDef> = {
+  active: def("protection", "active", "danger", Ban, []),
+  released: def("protection", "released", "success", CheckCircle2, []),
+  expired: def("protection", "expired", "warning", ClockAlert, []),
+};
+
 export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   confirmation: CONFIRMATION_STATUS,
   delivery: DELIVERY_STATUS,
@@ -232,6 +247,8 @@ export const STATUS_KINDS: Record<StatusKind, Record<string, StatusDef>> = {
   review: REVIEW_STATUS,
   tracking: TRACKING_STATUS,
   domain: DOMAIN_STATUS,
+  checkout: CHECKOUT_STATUS,
+  protection: PROTECTION_STATUS,
 };
 
 export function getStatus(kind: StatusKind, key: string): StatusDef | undefined {

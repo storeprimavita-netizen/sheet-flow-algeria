@@ -31,8 +31,16 @@ foreach ($name in @('LOCAL_SUPABASE_URL','LOCAL_SUPABASE_SERVICE_ROLE_KEY','LOCA
 }
 $evidence = [ordered]@{ project=$project; through=$files[-1].Name; files=$files.Count; ledger='PENDING'; types='PENDING'; fixtures='PENDING'; integration='PENDING'; catalog='PENDING'; cleanup='PENDING' }
 try {
-  & $cli start --workdir $target --exclude 'realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor' *> (Join-Path $target 'start.log')
-  if ($LASTEXITCODE) { throw "Fresh startup failed. Inspect $target/start.log locally" }
+  $startupLog = Join-Path $target 'start.log'
+  & $cli start --workdir $target --exclude 'realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor' *> $startupLog
+  $startupExit = $LASTEXITCODE
+  # CLI3 prints generated local credentials with its startup JSON. They are not
+  # verification evidence and must not remain in a diagnostic log.
+  $startupLines = @(Get-Content -LiteralPath $startupLog | ForEach-Object {
+    if ($_ -match '"(?:SERVICE_ROLE_KEY|SECRET_KEY|JWT_SECRET|ANON_KEY|PUBLISHABLE_KEY)"\s*:') { '[Local runtime configuration redacted]' } else { $_ }
+  })
+  [IO.File]::WriteAllLines($startupLog, $startupLines)
+  if ($startupExit) { throw "Fresh startup failed. Inspect $target/start.log locally" }
   $actual = @(& docker exec $container psql -X -U postgres -d postgres -Atc 'select version from supabase_migrations.schema_migrations order by version;')
   if ($LASTEXITCODE -or (Compare-Object $expected $actual)) { throw 'Migration ledger differs from copied files' }
   $evidence.ledger = 'PASS'
@@ -55,7 +63,7 @@ try {
   $env:LOCAL_SUPABASE_SERVICE_ROLE_KEY = $settings.SERVICE_ROLE_KEY
   $env:LOCAL_SUPABASE_ANON_KEY = $settings.ANON_KEY
   $env:LOCAL_DB_CONTAINER = $container
-  & node node_modules/vitest/vitest.mjs run src/lib/order-callbacks.rls.test.ts src/lib/order-views.rls.test.ts src/lib/task-comments.rls.test.ts src/lib/integrations/carrier-test-fixtures.rls.test.ts src/lib/integrations/team-notifications.rls.test.ts src/lib/integrations/meta-admin.rls.test.ts src/lib/integrations/meta-retry.rls.test.ts src/lib/store/domains.rls.test.ts src/lib/store/clarity.rls.test.ts src/lib/operational-status-labels.rls.test.ts *> (Join-Path $target 'integration.log')
+  & node node_modules/vitest/vitest.mjs run src/lib/order-callbacks.rls.test.ts src/lib/order-views.rls.test.ts src/lib/task-comments.rls.test.ts src/lib/integrations/carrier-test-fixtures.rls.test.ts src/lib/integrations/team-notifications.rls.test.ts src/lib/integrations/meta-admin.rls.test.ts src/lib/integrations/meta-retry.rls.test.ts src/lib/store/domains.rls.test.ts src/lib/store/clarity.rls.test.ts src/lib/store/protection.rls.test.ts src/lib/operational-status-labels.rls.test.ts *> (Join-Path $target 'integration.log')
   if ($LASTEXITCODE) { throw "Fresh integration tests failed. Inspect $target/integration.log locally" }
   $evidence.integration = 'PASS'
   $sql = @'

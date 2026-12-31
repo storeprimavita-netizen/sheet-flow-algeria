@@ -1165,3 +1165,12 @@ Bdi removed from crumbs, CrumbList extracted, tail shrink-0, 3 tests added. Matr
 - Screenshot self-critique: local notification/settings saves were observed; complete theme/locale/mobile matrix, comment and callback UI acceptance remain unverified after CUA connection failures.
 - External Meta/alert/Telegram/ntfy delivery, real DNS/TLS, deployed secrets/jobs and production recovery remain BLOCKED.
 - Evidence: docs/PRODUCT_COMPLETION_ACCEPTANCE.md, feature briefs and docs/specs/FRESH_REPLAY_00136.md; next cycle SHIELD-1, SRC-1 and STORE-5 dependencies.
+
+## Protected checkout and roadmap continuation — PARTIAL (2026-12-31)
+- Implemented: atomic default block/capture, private checkout list, admin policy/manual blocks/unblock, safe HTTP/native recovery and scoped contact settings.
+- Verified: unrestricted gates 1,731 then 1,735 passed, each 13 skipped; TypeScript/build/parity/lint/security PASS.
+- Database: two fresh replays through 00137, 135 files, type parity, 70 database tests each, catalog and exact disposable cleanup PASS.
+- Added bounded SRC-1 resolver (42 tests) and collapsed Legacy imports; channel persistence/statistics remain unfinished.
+- Screenshot self-critique BLOCKED: browser security policy declined localhost:3000; no alternate surface or workaround used. Owned app stopped.
+- Remaining: admin conversion/hold, final independent review interrupted by worker credits, browser matrix, owner privacy/coupon inputs and external/production prerequisites.
+- Evidence: COMPLETION_TRACKER, STORE_PROTECTION and FRESH_REPLAY_00137; no task marked DONE and main untouched.

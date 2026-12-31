@@ -26,7 +26,9 @@ if replay is distinct from result then raise exception 'replay changed receipt';
 if public.submit_store_checkout(slug,'item',req,repeat('d',64),repeat('b',64),repeat('c',64),buyer,quote)->>'status'<>'conflict' then raise exception 'changed request accepted'; end if;
 if public.submit_store_checkout(slug,'item',gen_random_uuid(),repeat('d',64),repeat('b',64),repeat('c',64),buyer,quote)->>'status'<>'requote' then raise exception 'stale price accepted'; end if;
 if (select count(*) from public.orders where workspace_id=ws)<>1 then raise exception 'extra order'; end if;
-if has_function_privilege('anon','public.submit_store_checkout(text,text,uuid,text,text,text,jsonb,jsonb,jsonb)','execute')
+if to_regprocedure('public.submit_store_checkout(text,text,uuid,text,text,text,jsonb,jsonb,jsonb)') is not null
+or has_function_privilege('anon','public.submit_store_checkout(text,text,uuid,text,text,text,jsonb,jsonb,jsonb,jsonb)','execute')
+or has_function_privilege('authenticated','public.submit_store_checkout(text,text,uuid,text,text,text,jsonb,jsonb,jsonb,jsonb)','execute')
 or has_table_privilege('authenticated','public.store_checkout_receipts','select') then raise exception 'unsafe checkout grants'; end if;
 end $$;
 rollback;

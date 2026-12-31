@@ -7,6 +7,7 @@ import { handleCheckout } from "./checkout-http";
 import { getPublicProductPage, type PublicProductPage } from "./data";
 import { slugSchema, storeSlugSchema } from "./url";
 import { WILAYAS } from "./wilayas";
+import { checkoutContact } from "./checkout-response";
 
 const s = orderFormStrings();
 const escape = (value: string | number) => String(value).replace(/[&<>"']/g, c =>
@@ -92,6 +93,10 @@ export async function nativeCheckout(req: Request, {store,slug}: {store:string;s
     if(dto && stage==="quote" && result.status==="quoted" && typeof result.token==="string" && Number.isFinite(result.total)) {
       const inputs=[hidden("stage","submit"),hidden("requestId",requestId!),hidden("offer",offerId??""),hidden("wilaya",String(wilaya)),hidden("delivery",delivery??""),hidden("token",result.token),...pieces.map(v=>hidden("piece",v??""))].join("");
       next=screen(`<p>${escape(dto.product.name)} · ${escape(offer?.label??s.single)}</p><p>${escape(s.checkout.total)} <bdi>${escape(formatCurrency(result.total,s.currency))}</bdi></p><form method="post" action="${path}">${inputs}<div hidden><input name="website" tabindex="-1" autocomplete="off"></div>${buyerFields(dto)}<button>${escape(s.submit)}</button></form>`);
+    } else if(stage==="submit" && result.status==="blocked") {
+      const contact=checkoutContact(result.whatsappUrl);
+      const retained=Array.from(form,([key,value])=>hidden(key,value)).join("");
+      next=screen(`<p role="status">${escape(s.checkout.blocked)}</p>${contact?`<p><a href="${escape(contact)}" rel="noreferrer">${escape(s.checkout.contact)}</a></p>`:""}<form method="post" action="${path}">${retained}<button>${escape(s.checkout.retry)}</button></form>`);
     } else if(stage==="submit" && result.status==="accepted" && /^[\da-f-]{36}$/i.test(result.receipt)) {
       next=new Response(null,{status:303,headers:{...headers,Location:`/s/${store}/thanks/${result.receipt}`}});
     } else return screen(back,503);

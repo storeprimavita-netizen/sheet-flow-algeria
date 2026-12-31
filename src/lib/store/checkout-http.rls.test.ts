@@ -31,6 +31,36 @@ describe.skipIf(!url||!service||!/^http:\/\/(localhost|127\.0\.0\.1):/.test(url)
   const post=(mode:"quote"|"submit",body:unknown,cookie="")=>handleCheckout(new Request("http://localhost/api/store/order",{
     method:"POST",headers:{"content-type":"application/json",cookie},body:JSON.stringify(body),
   }),mode);
+  test("blocked HTTP outcomes recover privately and retry the same request after unblock without duplicate orders",async()=>{
+    await db().from("stores").update({settings:{whatsapp:"213550000000"}}).eq("id",storeId).throwOnError();
+    await db().from("store_protection_settings").insert({workspace_id:workspace,store_id:storeId,enabled:true,distinct_phone_limit:1}).throwOnError();
+    const first=selection(), q=await post("quote",first), session=q.headers.get("set-cookie")!.split(";")[0];
+    const now=Date.now(), clock=vi.spyOn(Date,"now").mockReturnValue(now+3000);
+    try {
+      const buyer={name:"Synthetic",phone:"0551000001",commune:"Centre",trap:"",fields:{}};
+      expect((await post("submit",{...first,...buyer,token:(await q.json()).token},session)).status).toBe(200);
+      const second=selection(), signed=await (await post("quote",second,session)).json();
+      clock.mockReturnValue(now+6000);
+      const payload={...second,...buyer,phone:"0551000002",token:signed.token};
+      const result=await post("submit",payload,session);
+      expect(result.status).toBe(200);
+      expect(result.headers.get("set-cookie")).toBeNull();
+      const expected={status:"blocked",whatsappUrl:"https://wa.me/213550000000"};
+      expect(await result.json()).toEqual(expected);
+      const recover=(cookie:string,page="item")=>recoverCheckout(new Request("http://localhost/api/store/order/recover",{method:"POST",headers:{"content-type":"application/json",cookie},body:JSON.stringify({store:slug,page,requestId:second.requestId})}));
+      expect(await (await recover(session)).json()).toEqual(expected);
+      expect((await recover("store-checkout-session="+crypto.randomUUID())).status).toBe(404);
+      expect((await recover(session,"foreign-page")).status).toBe(404);
+      expect(await (await post("submit",payload,session)).json()).toEqual(expected);
+      expect((await db().from("checkout_sessions").select("id").eq("workspace_id",workspace).throwOnError()).data).toHaveLength(1);
+      expect((await db().from("orders").select("id").eq("workspace_id",workspace).throwOnError()).data).toHaveLength(1);
+      await db().from("store_ip_blocks").update({released_at:new Date().toISOString(),reset_at:new Date().toISOString()}).eq("store_id",storeId).throwOnError();
+      const saved=await (await post("submit",payload,session)).json();
+      expect(saved).toMatchObject({status:"accepted",receipt:expect.any(String)});
+      expect(await (await post("submit",payload,session)).json()).toEqual(saved);
+      expect((await db().from("orders").select("id").eq("workspace_id",workspace).throwOnError()).data).toHaveLength(2);
+    } finally {clock.mockRestore();}
+  });
   test("a TLS-attested custom domain authorizes its own quote, submit and private receipt only",async()=>{
     const host=slug+".fixture.net";
     vi.stubEnv("APP_URL","https://app.fixture.net");
